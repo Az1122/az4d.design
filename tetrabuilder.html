@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AZ4D — TETRABUILDER</title>
+<style>
+  :root{
+    --ink:#0a0a0a; --dim:rgba(0,0,0,.55); --faint:rgba(0,0,0,.22);
+    --panel:rgba(250,250,250,.85); --line:rgba(0,0,0,.14);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:#fff;color:var(--ink);
+    font-family:"Plus Jakarta Sans","Helvetica Neue",Arial,sans-serif;font-weight:300}
+  canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  ::selection{background:#000;color:#fff}
+
+  /* ---------- brand ---------- */
+  #brand{position:fixed;top:26px;left:50%;transform:translateX(-50%);
+    display:flex;align-items:baseline;gap:34px;
+    pointer-events:none;z-index:5}
+  #brand h1{font-size:15px;font-weight:300;letter-spacing:.55em;text-indent:.55em}
+  #brand p{margin-top:6px;font-size:9px;letter-spacing:.34em;text-indent:.34em;color:var(--dim)}
+  #nav{position:fixed;top:31px;right:28px;display:flex;gap:24px;z-index:6}
+  #nav a{font-size:10px;font-weight:300;
+    letter-spacing:.34em;text-indent:.34em;color:var(--dim);
+    text-decoration:none;transition:color .35s ease}
+  #nav a:hover{color:var(--ink)}
+
+  /* ---------- panel : transparent left column ---------- */
+  #panel{position:fixed;top:0;left:0;bottom:0;width:250px;z-index:10;
+    background:transparent;border-right:1px solid var(--line);
+    padding:74px 22px 18px;
+    display:flex;flex-direction:column;gap:16px;overflow-y:auto;
+    transition:transform .55s cubic-bezier(.19,1,.22,1),opacity .45s}
+  #panel.hidden{transform:translateX(-105%);opacity:0;pointer-events:none}
+  #panel::-webkit-scrollbar{width:0}
+  #panel .ctl{flex:none;min-width:0}
+  #panel .ctl:has(.seg){flex:none;min-width:0}
+  #panel .hr{display:none}
+  #panel>.cap{display:none}
+  #panel>.btn{flex:none;width:100%}
+  #dock{position:sticky;bottom:0;margin-top:auto;flex:none;
+    display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;
+    padding:14px 0 6px;background:linear-gradient(to bottom,rgba(255,255,255,0),rgba(255,255,255,.94) 38%)}
+
+  .ctl label{display:flex;justify-content:space-between;align-items:baseline;
+    font-size:9px;letter-spacing:.28em;text-transform:uppercase;color:var(--dim);margin-bottom:9px}
+  .ctl label output{color:var(--ink);letter-spacing:.1em;font-variant-numeric:tabular-nums}
+
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:18px;background:transparent;cursor:pointer}
+  input[type=range]::-webkit-slider-runnable-track{height:1px;background:var(--faint)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;margin-top:-5px;
+    border-radius:50%;background:#fff;border:1px solid var(--ink);transition:transform .25s,background .25s}
+  input[type=range]:hover::-webkit-slider-thumb,input[type=range]:active::-webkit-slider-thumb{background:var(--ink);transform:scale(1.25)}
+  input[type=range]::-moz-range-track{height:1px;background:var(--faint)}
+  input[type=range]::-moz-range-thumb{width:11px;height:11px;border-radius:50%;background:#fff;border:1px solid var(--ink)}
+
+  input[type=number]{width:100%;background:none;border:1px solid var(--line);color:var(--ink);
+    font-family:inherit;font-size:11px;font-weight:300;padding:9px 4px;text-align:center;
+    letter-spacing:.1em;font-variant-numeric:tabular-nums}
+  input[type=number]:focus{outline:none;border-color:var(--ink)}
+
+  .seg{display:flex;border:1px solid var(--line)}
+  .seg button{flex:1;padding:9px 0;background:none;border:none;color:var(--dim);cursor:pointer;
+    font-family:inherit;font-size:8.5px;font-weight:300;letter-spacing:.22em;text-transform:uppercase;
+    transition:color .3s,background .3s}
+  .seg button+button{border-left:1px solid var(--line)}
+  .seg button.on{background:var(--ink);color:#fff}
+  .seg button:not(.on):hover{color:var(--ink)}
+
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:none}
+  .btn{display:block;width:100%;padding:11px 0;background:none;border:1px solid var(--line);
+    color:var(--dim);cursor:pointer;font-family:inherit;font-size:9px;font-weight:300;
+    letter-spacing:.26em;text-transform:uppercase;transition:all .35s}
+  .btn:hover{border-color:var(--ink);color:var(--ink);letter-spacing:.32em}
+  .btn.solid{border-color:var(--ink);color:var(--ink)}
+  .btn.solid:hover{background:var(--ink);color:#fff}
+
+  .hr{border-top:1px solid var(--line);margin:2px 0}
+  .cap{font-size:8px;letter-spacing:.3em;text-transform:uppercase;color:var(--faint)}
+
+  /* ---------- reopen button : top-left, only when panel is hidden ---------- */
+  #tab{position:fixed;left:22px;top:74px;z-index:11;
+    width:40px;height:40px;background:transparent;border:1px solid var(--line);border-radius:50%;
+    color:var(--dim);cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center;
+    transition:color .3s,border-color .3s,transform .3s,opacity .4s}
+  #tab:hover{color:var(--ink);border-color:var(--ink);transform:scale(1.08)}
+  #panel:not(.hidden)~#tab{opacity:0;pointer-events:none}
+
+  /* ---------- footer hint ---------- */
+  #hint{position:fixed;right:26px;bottom:24px;z-index:5;font-size:8.5px;letter-spacing:.26em;
+    text-transform:uppercase;color:var(--faint);pointer-events:none;transition:opacity 1s}
+
+  @media(max-width:640px){
+    #panel{width:216px;padding:64px 16px 14px;gap:13px}
+    #brand{top:18px;gap:18px}
+    #nav{top:22px;right:16px;gap:16px}
+    #hint{display:none}
+    #tab{left:14px;top:64px}
+  }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="brand">
+  <h1><a href="./" title="Home" style="color:inherit;text-decoration:none;pointer-events:auto">AZ4D</a></h1>
+</div>
+<nav id="nav">
+  <a href="info.html">INFO</a>
+  <a href="new.html">SAVED</a>
+  <a href="other.html">OTHER</a>
+</nav>
+
+<aside id="panel">
+  <button class="btn" id="shrink" style="padding:7px 0">◂&ensp;Hide</button>
+  <div class="ctl"><label class="cap" style="margin-bottom:9px">Direction</label>
+    <div class="seg" id="segDir">
+      <button data-v="0" class="on">Natural</button>
+      <button data-v="1">Vertical</button>
+    </div></div>
+
+  <div class="ctl"><label class="cap" style="margin-bottom:9px">Add tetras</label>
+    <div class="row2" style="grid-template-columns:48px 1fr 1fr">
+      <input type="number" id="addN" min="1" max="99" value="1">
+      <button class="btn" id="addTet">Add</button>
+      <button class="btn" id="undoTet">Undo</button>
+    </div>
+    <p class="cap" id="growHint" style="margin-top:8px;line-height:1.6">Click a face to grow from</p></div>
+
+  <div class="ctl"><label>Twist <output id="oTwist">0°</output></label>
+    <input type="range" id="twist" min="-180" max="180" step="1" value="0"></div>
+
+  <div class="ctl"><label>Curl <output id="oCurl">0°</output></label>
+    <input type="range" id="curl" min="-90" max="90" step="1" value="0"></div>
+
+  <div class="ctl"><label>Strut <output id="oThick">0.01</output></label>
+    <input type="range" id="thick" min="0.01" max="0.22" step="0.005" value="0.01"></div>
+
+  <div class="hr"></div>
+
+  <div class="ctl"><label class="cap" style="margin-bottom:9px">Structure</label>
+    <div class="seg" id="segMirror" style="margin-bottom:8px">
+      <button data-v="0" class="on">Single</button>
+      <button data-v="1">Mirror</button>
+      <button data-v="2">Star</button>
+    </div>
+    <div class="seg" id="segPol" style="margin-bottom:8px">
+      <button data-v="0" class="on">Mir +</button>
+      <button data-v="1">Mir −</button>
+      <button data-v="2">Floor</button>
+    </div>
+    <div class="seg" id="segMlock">
+      <button data-v="0" class="on">Mir Tilted</button>
+      <button data-v="1">Mir Vertical</button>
+    </div></div>
+
+  <div class="ctl"><label class="cap" style="margin-bottom:9px">Render</label>
+    <div class="seg" id="segWire">
+      <button data-v="0" class="on">Solid</button>
+      <button data-v="1">Wire</button>
+    </div></div>
+
+  <div class="hr"></div>
+
+  <div class="ctl"><label class="cap" style="margin-bottom:9px">Finish</label>
+    <div class="seg" id="segColor">
+      <button data-v="0" class="on">Mono</button>
+      <button data-v="1">Spectrum</button>
+      <button data-v="2">Ember</button>
+    </div></div>
+
+  <div class="ctl"><label>Hue <output id="oHue">0°</output></label>
+    <input type="range" id="hue" min="0" max="360" step="1" value="0"></div>
+
+  <div class="hr"></div>
+
+  <div class="row2">
+    <button class="btn" id="mutate">Mutate</button>
+    <button class="btn" id="reset">Reset</button>
+  </div>
+  <div class="ctl"><label class="cap" style="margin-bottom:9px">Motion</label>
+    <div class="seg" id="segSpin">
+      <button data-v="1" class="on">Orbit</button>
+      <button data-v="0">Still</button>
+    </div></div>
+
+  <div class="hr"></div>
+
+  <button class="btn" id="saveNew" title="Save this sculpture to the NEW projects page">Save to New Projects</button>
+
+  <div id="dock">
+    <button class="btn solid" id="savePng" title="Save image">PNG</button>
+    <button class="btn" id="saveObj" title="Export .OBJ">OBJ</button>
+    <button class="btn" id="saveFbx" title="Export .FBX">FBX</button>
+  </div>
+</aside>
+<button id="tab" title="toggle panel">◂</button>
+
+<div id="hint">Design your own tetra sculpture</div>
+
+<script>
+"use strict";
+/* ================================================================
+   AZ4D TETRABUILDER — dependency-free WebGL tetrahelix sculptor
+   Chain of regular tetrahedra grown by face reflection, rendered
+   as struts (beams), with twist/curl deformation and mirror modes.
+   ================================================================ */
+
+/* ---------------- tiny vector math ---------------- */
+const V3={
+  add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],
+  sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],
+  mul:(a,s)=>[a[0]*s,a[1]*s,a[2]*s],
+  dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+  cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],
+  len:a=>Math.hypot(a[0],a[1],a[2]),
+  norm:a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l];}
+};
+function mat4Perspective(fov,asp,n,f){
+  const t=1/Math.tan(fov/2);
+  return [t/asp,0,0,0, 0,t,0,0, 0,0,(f+n)/(n-f),-1, 0,0,2*f*n/(n-f),0];
+}
+function mat4LookAt(eye,c,up){
+  const z=V3.norm(V3.sub(eye,c)),x=V3.norm(V3.cross(up,z)),y=V3.cross(z,x);
+  return [x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0,
+    -V3.dot(x,eye),-V3.dot(y,eye),-V3.dot(z,eye),1];
+}
+
+/* ---------------- sculpture generation ----------------
+   Boerdijk–Coxeter style chain: start with a regular tetra,
+   each step reflect the oldest vertex through the plane of
+   the other three -> new tetra sharing that face.            */
+/* Build from a growth plan. Each plan entry is one added tetra:
+   null              -> auto step (Boerdijk–Coxeter rotating reflection)
+   {tet, slot}       -> grow on the face of tets[tet] opposite vertex `slot` */
+function buildFromPlan(plan, jitterSeed){
+  const e=1.0;                       // edge length
+  let rand=(function(s){return function(){s=(s*1664525+1013904223)>>>0;return s/4294967296;};})(jitterSeed>>>0);
+  // regular tetrahedron with its base face flat on the ground plane (y)
+  const nodes=[
+    [ Math.sqrt(8/9)*e, -e/3, 0],
+    [-Math.sqrt(2/9)*e, -e/3,  Math.sqrt(2/3)*e],
+    [-Math.sqrt(2/9)*e, -e/3, -Math.sqrt(2/3)*e],
+    [0, e, 0]
+  ];
+  const tets=[[0,1,2,3]];
+  let cur=[0,1,2,3];                 // node indices of current tetra
+  // auto growth = Boerdijk–Coxeter tetrahelix: always reflect the OLDEST
+  // vertex of the current tetra through its opposite face. `cur` is kept
+  // ordered oldest -> newest, so the oldest is always slot 0.
+  for(const step of plan){
+    let baseTet=cur, slot=0;
+    if(step&&step.tet>=0&&step.tet<tets.length){baseTet=tets[step.tet];slot=step.slot;}
+    const ref=baseTet[slot];
+    const face=baseTet.filter((_,k)=>k!==slot);
+    const [A,B,C]=face.map(ix=>nodes[ix]);
+    // reflect nodes[ref] through plane ABC -> new vertex
+    const n=V3.norm(V3.cross(V3.sub(B,A),V3.sub(C,A)));
+    const d=V3.dot(V3.sub(nodes[ref],A),n);
+    nodes.push(V3.sub(nodes[ref],V3.mul(n,2*d)));
+    cur=[face[0],face[1],face[2],nodes.length-1];
+    tets.push([...cur]);
+  }
+  // unique edges from tets
+  const eset=new Set(), edges=[];
+  for(const t of tets)
+    for(let a=0;a<4;a++)for(let b=a+1;b<4;b++){
+      const k=Math.min(t[a],t[b])+"_"+Math.max(t[a],t[b]);
+      if(!eset.has(k)){eset.add(k);edges.push([Math.min(t[a],t[b]),Math.max(t[a],t[b])]);}
+    }
+  return {nodes,edges,tets,rand};
+}
+
+/* unique faces of the tet complex.
+   slot = index (0..3) of the opposite vertex in the owner tet;
+   owners counts how many tets share the face (1 = boundary, pickable) */
+function computeFaces(nodes,tets){
+  const seen={},list=[];
+  for(let ti=0;ti<tets.length;ti++){
+    const t=tets[ti];
+    const tc=V3.mul(V3.add(V3.add(nodes[t[0]],nodes[t[1]]),V3.add(nodes[t[2]],nodes[t[3]])),0.25);
+    for(const c of [[1,2,3,0],[0,2,3,1],[0,1,3,2],[0,1,2,3]]){
+      const idx=[t[c[0]],t[c[1]],t[c[2]]];
+      const k=idx.slice().sort((a,b)=>a-b).join("_");
+      if(seen[k]){seen[k].owners++;continue;}
+      const rec={idx,tc,tet:ti,slot:c[3],owners:1};
+      seen[k]=rec;list.push(rec);
+    }
+  }
+  return list;
+}
+
+/* deform: recentre on principal (helix) axis = x of chain growth.
+   The BC helix grows roughly along one direction; compute centroid
+   line via first/last tetra centroids, re-orient to Y axis, then
+   apply twist (rot about Y per unit y) and curl (bend about Z).   */
+function orientAndDeform(nodes, twistDeg, curlDeg, mutAmt, rand, dir){
+  const N=nodes.length;
+  const c=[0,0,0]; nodes.forEach(p=>{c[0]+=p[0];c[1]+=p[1];c[2]+=p[2];});
+  c[0]/=N;c[1]/=N;c[2]/=N;
+  let out;
+  if(dir===1&&N>4){
+    // VERTICAL: align the chain's principal axis with Y so it stands upright
+    let cov=[[0,0,0],[0,0,0],[0,0,0]];
+    nodes.forEach(p=>{const d=V3.sub(p,c);
+      for(let i=0;i<3;i++)for(let j=0;j<3;j++)cov[i][j]+=d[i]*d[j];});
+    let v=[1,0.3,0.2];
+    for(let k=0;k<24;k++){
+      v=[cov[0][0]*v[0]+cov[0][1]*v[1]+cov[0][2]*v[2],
+         cov[1][0]*v[0]+cov[1][1]*v[1]+cov[1][2]*v[2],
+         cov[2][0]*v[0]+cov[2][1]*v[1]+cov[2][2]*v[2]];
+      v=V3.norm(v);
+    }
+    if(v[1]<0)v=V3.mul(v,-1);                    // growth points up
+    const up=[0,1,0];
+    const axis=V3.cross(v,up), s=V3.len(axis), co=V3.dot(v,up);
+    let R=[[1,0,0],[0,1,0],[0,0,1]];
+    if(s>1e-6){
+      const [ax,ay,az]=V3.norm(axis), t=1-co, si=s;
+      R=[[t*ax*ax+co,   t*ax*ay-si*az, t*ax*az+si*ay],
+         [t*ax*ay+si*az,t*ay*ay+co,    t*ay*az-si*ax],
+         [t*ax*az-si*ay,t*ay*az+si*ax, t*az*az+co   ]];
+    } else if(co<0){ R=[[1,0,0],[0,-1,0],[0,0,-1]]; }
+    out=nodes.map(p=>{
+      const d=V3.sub(p,c);
+      return [R[0][0]*d[0]+R[0][1]*d[1]+R[0][2]*d[2],
+              R[1][0]*d[0]+R[1][1]*d[1]+R[1][2]*d[2],
+              R[2][0]*d[0]+R[2][1]*d[1]+R[2][2]*d[2]];
+    });
+  } else {
+    // NATURAL: keep the built orientation (seed base flat on the ground)
+    out=nodes.map(p=>[p[0]-c[0],p[1],p[2]-c[2]]);
+  }
+  // vertical extent
+  let ymin=1e9,ymax=-1e9; out.forEach(p=>{ymin=Math.min(ymin,p[1]);ymax=Math.max(ymax,p[1]);});
+  const span=Math.max(ymax-ymin,1e-6);
+  const twist=twistDeg*Math.PI/180, curl=curlDeg*Math.PI/180;
+  out=out.map(p=>{
+    const t=(p[1]-ymin)/span;              // 0..1 along column
+    // twist about Y
+    const a=twist*t;
+    let x=p[0]*Math.cos(a)-p[2]*Math.sin(a);
+    let z=p[0]*Math.sin(a)+p[2]*Math.cos(a);
+    let y=p[1];
+    // curl: bend around Z axis progressively
+    const b=curl*t;
+    const nx=x*Math.cos(b)-(y-ymin)*Math.sin(b);
+    const ny=x*Math.sin(b)+(y-ymin)*Math.cos(b)+ymin;
+    // mutation jitter
+    if(mutAmt>0){
+      x=nx+(rand()-0.5)*mutAmt; y=ny+(rand()-0.5)*mutAmt; z=z+(rand()-0.5)*mutAmt;
+      return [x,y,z];
+    }
+    return [nx,ny,z];
+  });
+  // recentre: x/z by centroid; the FLOOR (lowest point) sits at y=0,
+  // which the camera holds at the middle of the screen
+  const c2=[0,0]; let y0=1e9;
+  out.forEach(p=>{c2[0]+=p[0];c2[1]+=p[2];y0=Math.min(y0,p[1]);});
+  out=out.map(p=>[p[0]-c2[0]/N,p[1]-y0,p[2]-c2[1]/N]);
+  return out;
+}
+
+/* mirror modes: 0 single | 1 mirror (y -> -y copy) | 2 star (3 copies rot 120°) */
+function applyStructure(nodes, edges, mode, tets, pol, lock){
+  if(mode===0) return {nodes,edges,tets};
+  const N=nodes.length;
+  let outN=[...nodes.map(p=>[...p])], outE=[...edges.map(e=>[...e])],
+      outT=[...tets.map(t=>[...t])];
+  if(mode===1){
+    // mirror plane by polarity:
+    //  +     : the seed's base-face plane -> mirrored copy lines up flush
+    //  -     : the structure's top bound  -> mirrored copy stacked above
+    //  floor : a vertical plane at the negative-x bound -> mirrored copy
+    //          stands BESIDE the original on the same floor
+    if(pol===2){
+      let xmin=1e9; nodes.forEach(p=>xmin=Math.min(xmin,p[0]));
+      nodes.forEach(p=>outN.push([2*xmin-p[0]-0.001,p[1],p[2]]));
+    }else if(pol===1){
+      let ymax=-1e9; nodes.forEach(p=>ymax=Math.max(ymax,p[1]));
+      nodes.forEach(p=>outN.push([p[0],2*ymax-p[1]+0.001,p[2]]));
+    }else{
+      // Mirror +: across the seed's base FACE plane — flush in any pose
+      const A=nodes[0];
+      const pn=V3.norm(V3.cross(V3.sub(nodes[1],A),V3.sub(nodes[2],A)));
+      const cN=[0,0,0]; nodes.forEach(p=>{cN[0]+=p[0];cN[1]+=p[1];cN[2]+=p[2];});
+      const sgn=Math.sign(V3.dot(V3.sub([cN[0]/N,cN[1]/N,cN[2]/N],A),pn))||1;
+      let u=V3.cross(pn,[0,1,0]);
+      if(lock===1&&V3.len(u)>1e-4){
+        // Mir Vertical: 180° turn about the base plane's horizontal line —
+        // contact stays flush in the plane AND the copy hangs vertical
+        u=V3.norm(u);
+        nodes.forEach(p=>{
+          const d=V3.sub(p,A);
+          const q=V3.add(A,V3.sub(V3.mul(u,2*V3.dot(d,u)),d));
+          outN.push(V3.sub(q,V3.mul(pn,sgn*0.001)));
+        });
+      }else{
+        nodes.forEach(p=>{
+          const d=V3.dot(V3.sub(p,A),pn);
+          const q=V3.sub(p,V3.mul(pn,2*d));
+          outN.push(V3.sub(q,V3.mul(pn,sgn*0.001)));
+        });
+      }
+    }
+    edges.forEach(e=>outE.push([e[0]+N,e[1]+N]));
+    tets.forEach(t=>outT.push([t[0]+N,t[1]+N,t[2]+N,t[3]+N]));
+  } else {
+    for(let k=1;k<3;k++){
+      const a=k*2*Math.PI/3;
+      nodes.forEach(p=>outN.push([
+        p[0]*Math.cos(a)-p[2]*Math.sin(a), p[1],
+        p[0]*Math.sin(a)+p[2]*Math.cos(a)]));
+      edges.forEach(e=>outE.push([e[0]+k*N,e[1]+k*N]));
+      tets.forEach(t=>outT.push([t[0]+k*N,t[1]+k*N,t[2]+k*N,t[3]+k*N]));
+    }
+  }
+  return {nodes:outN,edges:outE,tets:outT};
+}
+
+/* ---------------- mesh building: beams + joint spheres ---------------- */
+function beamMesh(nodes, edges, thick, colorMode, hueBase, joints, faceList, tets, wire, sel){
+  const pos=[],nrm=[],col=[];
+  let ymin=1e9,ymax=-1e9;
+  nodes.forEach(p=>{ymin=Math.min(ymin,p[1]);ymax=Math.max(ymax,p[1]);});
+  const span=Math.max(ymax-ymin,1e-6);
+
+  function hsl(h,s,l){
+    h=((h%360)+360)%360/360;
+    const q=l<.5?l*(1+s):l+s-l*s, p=2*l-q;
+    const f=t=>{t=((t%1)+1)%1;
+      if(t<1/6)return p+(q-p)*6*t; if(t<1/2)return q; if(t<2/3)return p+(q-p)*(2/3-t)*6; return p;};
+    return [f(h+1/3),f(h),f(h-1/3)];
+  }
+  function edgeColor(midY){
+    const t=(midY-ymin)/span;
+    if(colorMode===0){const g=0.10; return [g,g,g];}
+    if(colorMode===1) return hsl(hueBase+t*300,0.65,0.6);
+    return hsl(hueBase+8+t*38,0.85,0.42+t*0.25); // ember
+  }
+  function pushTri(a,b,c,n,cc){
+    pos.push(...a,...b,...c); nrm.push(...n,...n,...n); col.push(...cc,...cc,...cc);
+  }
+  const pushLine=(a,b,cc)=>{pos.push(...a,...b);nrm.push(0,1,0,0,1,0);col.push(...cc,...cc);};
+  // FACE-FRAME construction: every unique triangular face gets an inset
+  // frame — its outer boundary IS the face's edges, its inner triangle is
+  // the opening, extruded inward. Adjacent faces share outer edges exactly,
+  // so all struts meet perfectly flush, with corners mitred in-plane.
+  const ACCENT=[0.92,0.34,0.16];      // selected-face highlight
+  if(faceList&&faceList.length&&tets){
+    // wire mode: the true tetra edges…
+    if(wire) for(const [ia,ib] of edges)
+      pushLine(nodes[ia],nodes[ib],edgeColor((nodes[ia][1]+nodes[ib][1])/2));
+    const m=thick*1.4, depth=thick*1.1;
+    // FULL TETRAS: every tetra is built complete and identical to the seed —
+    // all four faces framed, all six triangular struts, all four corners
+    // closed. Added tetras simply sit flush plane-to-plane; the coincident
+    // strips on shared faces are drawn once to avoid z-fighting.
+    const faceInfo=[]; const tcArr=[];
+    for(let ti=0;ti<tets.length;ti++){
+      const t=tets[ti];
+      const tc=V3.mul(V3.add(V3.add(nodes[t[0]],nodes[t[1]]),V3.add(nodes[t[2]],nodes[t[3]])),0.25);
+      tcArr.push(tc);
+      for(const c of [[1,2,3,0],[0,2,3,1],[0,1,3,2],[0,1,2,3]]){
+        const idx=[t[c[0]],t[c[1]],t[c[2]]], slot=c[3];
+        const O=idx.map(i=>nodes[i]);
+        const fc=V3.mul(V3.add(V3.add(O[0],O[1]),O[2]),1/3);
+        const nRaw=V3.norm(V3.cross(V3.sub(O[1],O[0]),V3.sub(O[2],O[0])));
+        let n=nRaw;
+        if(V3.dot(n,V3.sub(fc,tc))<0)n=V3.mul(n,-1);        // outward from tet
+        const I=[0,1,2].map(k=>{
+          const P=O[k],Q=O[(k+1)%3],R=O[(k+2)%3];
+          const d1=V3.norm(V3.sub(Q,P)),d2=V3.norm(V3.sub(R,P));
+          const bis=V3.norm(V3.add(d1,d2));
+          const sh=Math.sqrt(Math.max((1-V3.dot(d1,d2))/2,0.01));
+          return V3.add(P,V3.mul(bis,m/sh));
+        });
+        const collapsed=V3.dot(V3.cross(V3.sub(I[1],I[0]),V3.sub(I[2],I[0])),nRaw)<=0;
+        faceInfo.push({ti,slot,idx,O,fc,n,II:collapsed?[fc,fc,fc]:I,collapsed});
+      }
+    }
+    if(wire){
+      const seen={};
+      for(const f of faceInfo){
+        const k=f.idx.slice().sort((a,b)=>a-b).join("_");
+        if(seen[k])continue; seen[k]=1;
+        if(!f.collapsed){
+          const cc=(sel&&f.ti===sel.tet&&f.slot===sel.slot)?ACCENT:edgeColor(f.fc[1]);
+          pushLine(f.II[0],f.II[1],cc);pushLine(f.II[1],f.II[2],cc);pushLine(f.II[2],f.II[0],cc);
+        }
+      }
+      // interior corner triangles: outline each tetra's four closed corners
+      for(let ti=0;ti<tets.length;ti++){
+        const t=tets[ti], fs=faceInfo.slice(ti*4,ti*4+4);
+        for(let a=0;a<4;a++){
+          const vi=t[a], V=nodes[vi], pts=[];
+          for(const f of fs){const k=f.idx.indexOf(vi); if(k>=0&&!f.collapsed) pts.push(f.II[k]);}
+          if(pts.length===3){
+            const cc=edgeColor(V[1]);
+            pushLine(pts[0],pts[1],cc);pushLine(pts[1],pts[2],cc);pushLine(pts[2],pts[0],cc);
+          }
+        }
+      }
+    } else {
+      const stripSeen={};
+      for(let ti=0;ti<tets.length;ti++){
+        const t=tets[ti];
+        const fs=faceInfo.slice(ti*4,ti*4+4);
+        // six struts, each formed by this tetra's two faces at the edge
+        for(let a=0;a<4;a++)for(let b=a+1;b<4;b++){
+          const na=t[a], nb2=t[b];
+          const A=nodes[na], Bp=nodes[nb2];
+          const d=V3.norm(V3.sub(Bp,A));
+          const cc=edgeColor((A[1]+Bp[1])/2);
+          const rails=[];
+          for(const f of fs){
+            const ka=f.idx.indexOf(na), kb=f.idx.indexOf(nb2);
+            if(ka<0||kb<0) continue;
+            const railA=f.II[ka], railB=f.II[kb];
+            rails.push({railA,railB});
+            // strip in this face plane — dedupe shared-face strips
+            const fk=f.idx.slice().sort((x,y)=>x-y).join("_")+"|"+Math.min(na,nb2)+"_"+Math.max(na,nb2);
+            if(!stripSeen[fk]){
+              stripSeen[fk]=1;
+              const ccf=(sel&&f.ti===sel.tet&&f.slot===sel.slot)?ACCENT:edgeColor(f.fc[1]);
+              pushTri(A,Bp,railB,f.n,ccf); pushTri(A,railB,railA,f.n,ccf);
+            }
+          }
+          if(rails.length===2){
+            const r1=rails[0], r2=rails[1];
+            // single flat base closing the triangular section
+            const baseMid=V3.mul(V3.add(V3.add(r1.railA,r1.railB),V3.add(r2.railA,r2.railB)),0.25);
+            const edgeMid=V3.mul(V3.add(A,Bp),0.5);
+            let nb=V3.norm(V3.cross(V3.sub(r1.railB,r1.railA),V3.sub(r2.railA,r1.railA)));
+            if(V3.dot(nb,V3.sub(baseMid,edgeMid))<0)nb=V3.mul(nb,-1);
+            pushTri(r1.railA,r1.railB,r2.railB,nb,cc); pushTri(r1.railA,r2.railB,r2.railA,nb,cc);
+            // end caps at the vertices
+            const dn=V3.mul(d,-1);
+            pushTri(A,r1.railA,r2.railA,dn,cc);
+            pushTri(Bp,r2.railB,r1.railB,d,cc);
+          }
+        }
+        // corner floors: each tetra closes its own four corners
+        for(let a=0;a<4;a++){
+          const vi=t[a], V=nodes[vi];
+          const pts=[];
+          for(const f of fs){const k=f.idx.indexOf(vi); if(k>=0) pts.push(f.II[k]);}
+          if(pts.length===3){
+            const nf=V3.norm(V3.sub(tcArr[ti],V));           // faces the interior
+            pushTri(pts[0],pts[1],pts[2],nf,edgeColor(V[1]));
+          }
+        }
+      }
+    }
+  } else {
+    // fallback: square beams per edge (no tetra adjacency available)
+    for(const [ia,ib] of edges){
+      const A=nodes[ia],B=nodes[ib];
+      const d=V3.norm(V3.sub(B,A));
+      const cc=edgeColor((A[1]+B[1])/2);
+      if(wire){pushLine(A,B,cc);continue;}
+      let u=Math.abs(d[1])<0.99?V3.norm(V3.cross(d,[0,1,0])):[1,0,0];
+      const wv=V3.norm(V3.cross(d,u));
+      const h=thick/2;
+      const corners=[[+1,+1],[+1,-1],[-1,-1],[-1,+1]];
+      const a4=corners.map(([su,sw])=>V3.add(A,V3.add(V3.mul(u,su*h),V3.mul(wv,sw*h))));
+      const b4=corners.map(([su,sw])=>V3.add(B,V3.add(V3.mul(u,su*h),V3.mul(wv,sw*h))));
+      for(let k=0;k<4;k++){
+        const k2=(k+1)%4;
+        const n=V3.norm(V3.add(
+          V3.add(V3.mul(u,corners[k][0]+corners[k2][0]),V3.mul(wv,corners[k][1]+corners[k2][1])),[0,0,0]));
+        pushTri(a4[k],b4[k],b4[k2],n,cc); pushTri(a4[k],b4[k2],a4[k2],n,cc);
+      }
+      const dn=V3.mul(d,-1);
+      pushTri(a4[0],a4[1],a4[2],dn,cc); pushTri(a4[0],a4[2],a4[3],dn,cc);
+      pushTri(b4[0],b4[2],b4[1],d,cc);  pushTri(b4[0],b4[3],b4[2],d,cc);
+    }
+  }
+  // joint octahedra
+  if(joints&&!wire){
+    const r=thick*1.55;
+    const oct=[[r,0,0],[-r,0,0],[0,r,0],[0,-r,0],[0,0,r],[0,0,-r]];
+    const fcs=[[0,2,4],[2,1,4],[1,3,4],[3,0,4],[2,0,5],[1,2,5],[3,1,5],[0,3,5]];
+    for(const P of nodes){
+      const cc=edgeColor(P[1]);
+      for(const f of fcs){
+        const a=V3.add(P,oct[f[0]]),b=V3.add(P,oct[f[1]]),c=V3.add(P,oct[f[2]]);
+        const n=V3.norm(V3.cross(V3.sub(b,a),V3.sub(c,a)));
+        pushTri(a,b,c,n,cc);
+      }
+    }
+  }
+  return {pos:new Float32Array(pos),nrm:new Float32Array(nrm),col:new Float32Array(col)};
+}
+
+/* ---------------- WebGL renderer ---------------- */
+const canvas=document.getElementById("gl");
+const gl=canvas.getContext("webgl",{antialias:true,preserveDrawingBuffer:true});
+const VS=`
+attribute vec3 aPos; attribute vec3 aNrm; attribute vec3 aCol;
+uniform mat4 uProj,uView; uniform float uT; uniform float uShiftX; uniform float uShiftY;
+varying vec3 vN; varying vec3 vC; varying vec3 vW;
+void main(){
+  vN=aNrm; vC=aCol; vW=aPos;
+  gl_Position=uProj*uView*vec4(aPos,1.0);
+  gl_Position.x+=uShiftX*gl_Position.w;   // centre in the visible area
+  gl_Position.y+=uShiftY*gl_Position.w;   // raise / lower the floor
+}`;
+const FS=`
+precision mediump float;
+varying vec3 vN; varying vec3 vC; varying vec3 vW;
+uniform vec3 uEye; uniform float uFar; uniform float uFlat;
+void main(){
+  vec3 N=normalize(vN);
+  vec3 L1=normalize(vec3(0.6,0.9,0.5));
+  vec3 L2=normalize(vec3(-0.7,-0.2,-0.6));
+  vec3 Vv=normalize(uEye-vW);
+  float dif=max(dot(N,L1),0.0)*0.85+max(dot(N,L2),0.0)*0.35;
+  float spec=pow(max(dot(reflect(-L1,N),Vv),0.0),42.0)*0.5;
+  float rim=pow(1.0-max(dot(N,Vv),0.0),2.6)*0.55;
+  vec3 c=vC*(0.16+dif)+vec3(spec)*0.35+vC*rim;
+  c=mix(c,vC,uFlat);                 // wireframe: flat ink, no lighting
+  float fog=smoothstep(uFar,uFar*0.18,length(uEye-vW));
+  gl_FragColor=vec4(mix(vec3(1.0),c,fog),1.0);
+}`;
+function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(s);return s;}
+const prog=gl.createProgram();
+gl.attachShader(prog,shader(gl.VERTEX_SHADER,VS));
+gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,FS));
+gl.linkProgram(prog); gl.useProgram(prog);
+const loc={
+  aPos:gl.getAttribLocation(prog,"aPos"),
+  aNrm:gl.getAttribLocation(prog,"aNrm"),
+  aCol:gl.getAttribLocation(prog,"aCol"),
+  uProj:gl.getUniformLocation(prog,"uProj"),
+  uView:gl.getUniformLocation(prog,"uView"),
+  uEye:gl.getUniformLocation(prog,"uEye"),
+  uFar:gl.getUniformLocation(prog,"uFar"),
+  uFlat:gl.getUniformLocation(prog,"uFlat"),
+  uShiftX:gl.getUniformLocation(prog,"uShiftX"),
+  uShiftY:gl.getUniformLocation(prog,"uShiftY")
+};
+const bufPos=gl.createBuffer(),bufNrm=gl.createBuffer(),bufCol=gl.createBuffer();
+let vertCount=0;
+gl.enable(gl.DEPTH_TEST);
+gl.clearColor(1,1,1,1);
+
+/* ---------------- state ---------------- */
+const S={count:1,twist:0,curl:0,thick:0.01,structure:0,
+         colorMode:0,hue:0,spin:1,mutSeed:0,mutAmt:0,wire:0,mirrorPol:0,dir:0,mirLock:0};
+let sculpture=null; // {nodes,edges,tets}
+let plan=[];        // growth history: null = auto step, {tet,slot} = picked face
+let opStack=[];     // sizes of past Add operations (for Undo)
+let selFace=null;   // currently selected face {tet,slot} (render-space tet index)
+let pickFaces=[];   // clickable faces with resolved positions
+
+function regenerate(){
+  const base=buildFromPlan(plan,S.mutSeed||1);
+  let d=orientAndDeform(base.nodes,S.twist,S.curl,S.mutAmt,base.rand,S.dir);
+  const st=applyStructure(d,base.edges,S.structure,base.tets,S.mirrorPol,S.mirLock);
+  st.baseTetCount=base.tets.length;
+  sculpture=st;
+  const faceList=computeFaces(st.nodes,st.tets);
+  pickFaces=faceList.map(f=>({p0:st.nodes[f.idx[0]],p1:st.nodes[f.idx[1]],p2:st.nodes[f.idx[2]],
+                              tet:f.tet,slot:f.slot,boundary:f.owners===1}));
+  if(selFace&&!pickFaces.some(f=>f.boundary&&f.tet===selFace.tet&&f.slot===selFace.slot)) selFace=null;
+  const gh=document.getElementById("growHint");
+  if(gh) gh.textContent=selFace?"Face selected — Add grows there":"Click a face to grow from";
+  const m=beamMesh(st.nodes,st.edges,S.thick,S.colorMode,S.hue,false,faceList,st.tets,S.wire===1,selFace);
+  vertCount=m.pos.length/3;
+  gl.bindBuffer(gl.ARRAY_BUFFER,bufPos); gl.bufferData(gl.ARRAY_BUFFER,m.pos,gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER,bufNrm); gl.bufferData(gl.ARRAY_BUFFER,m.nrm,gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER,bufCol); gl.bufferData(gl.ARRAY_BUFFER,m.col,gl.STATIC_DRAW);
+  // fit camera distance to bounding radius (fov 38° vertical)
+  let r=0; st.nodes.forEach(p=>r=Math.max(r,V3.len(p)));
+  cam.fit=Math.max(r/Math.tan(19*Math.PI/180)*2.76,3.5);
+}
+
+/* ---------------- camera / interaction ---------------- */
+const cam={theta:0.6,phi:1.15,dist:9,fit:9,vel:0};
+let dragging=false,px=0,py=0,pinch=0,sx=0,sy=0;
+let floorShift=0,panningFloor=false;   // NDC y-offset: two-finger click-drag raises / lowers the floor
+let pinchY=0;
+
+/* ---- face picking (click = choose the face to grow from) ---- */
+function rayTri(o,d,a,b,c){
+  const E1=V3.sub(b,a),E2=V3.sub(c,a),P=V3.cross(d,E2),det=V3.dot(E1,P);
+  if(Math.abs(det)<1e-9)return null;
+  const inv=1/det,T=V3.sub(o,a),u=V3.dot(T,P)*inv; if(u<0||u>1)return null;
+  const Q=V3.cross(T,E1),v=V3.dot(d,Q)*inv; if(v<0||u+v>1)return null;
+  const t=V3.dot(E2,Q)*inv; return t>1e-4?t:null;
+}
+function pickFace(e){
+  const rect=canvas.getBoundingClientRect();
+  const nx=((e.clientX-rect.left)/rect.width)*2-1-viewShift;
+  const ny=1-((e.clientY-rect.top)/rect.height)*2-floorShift;
+  const eye=[cam.dist*Math.sin(cam.phi)*Math.cos(cam.theta),
+             cam.dist*Math.cos(cam.phi),
+             cam.dist*Math.sin(cam.phi)*Math.sin(cam.theta)];
+  const fwd=V3.norm(V3.mul(eye,-1));
+  const right=V3.norm(V3.cross(fwd,[0,1,0]));
+  const upv=V3.cross(right,fwd);
+  const th=Math.tan(19*Math.PI/180), asp=rect.width/rect.height;
+  const dir=V3.norm(V3.add(fwd,V3.add(V3.mul(right,nx*th*asp),V3.mul(upv,ny*th))));
+  let best=null,bt=1e9;
+  for(const f of pickFaces){
+    if(!f.boundary)continue;
+    const t=rayTri(eye,dir,f.p0,f.p1,f.p2);
+    if(t&&t<bt){bt=t;best=f;}
+  }
+  selFace=best?((selFace&&selFace.tet===best.tet&&selFace.slot===best.slot)?null
+               :{tet:best.tet,slot:best.slot}):null;
+  regenerate();
+}
+
+canvas.addEventListener("pointerdown",e=>{
+  if(e.button===2||e.button===1){panningFloor=true;}   // two-finger / right click: move floor
+  else dragging=true;
+  px=e.clientX;py=e.clientY;sx=e.clientX;sy=e.clientY;canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener("pointermove",e=>{
+  if(panningFloor){
+    floorShift-=(e.clientY-py)*2/innerHeight;
+    floorShift=Math.max(-1.6,Math.min(1.6,floorShift));
+    px=e.clientX;py=e.clientY;return;
+  }
+  if(!dragging)return;
+  cam.theta+=(e.clientX-px)*0.0055; cam.phi-=(e.clientY-py)*0.0055;
+  cam.phi=Math.max(0.08,Math.min(Math.PI-0.08,cam.phi));
+  px=e.clientX;py=e.clientY;
+});
+addEventListener("pointerup",e=>{
+  if(dragging&&e.button===0&&e.target===canvas&&Math.hypot(e.clientX-sx,e.clientY-sy)<6) pickFace(e);
+  dragging=false;panningFloor=false;});
+canvas.addEventListener("contextmenu",e=>e.preventDefault());
+canvas.addEventListener("wheel",e=>{e.preventDefault();
+  cam.dist*=1+Math.sign(e.deltaY)*0.07; cam.dist=Math.max(2,Math.min(40,cam.dist));},{passive:false});
+canvas.addEventListener("touchstart",e=>{if(e.touches.length===2){
+  pinch=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+  pinchY=(e.touches[0].clientY+e.touches[1].clientY)/2;}},{passive:true});
+canvas.addEventListener("touchmove",e=>{if(e.touches.length===2){
+  const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+  cam.dist*=pinch/d; cam.dist=Math.max(2,Math.min(40,cam.dist)); pinch=d;
+  const ay=(e.touches[0].clientY+e.touches[1].clientY)/2;   // two-finger vertical move: floor up/down
+  floorShift-=(ay-pinchY)*2/innerHeight;
+  floorShift=Math.max(-1.6,Math.min(1.6,floorShift)); pinchY=ay;
+  e.preventDefault();}},{passive:false});
+
+function resize(){
+  const dpr=Math.min(devicePixelRatio||1,2);
+  canvas.width=innerWidth*dpr; canvas.height=innerHeight*dpr;
+  gl.viewport(0,0,canvas.width,canvas.height);
+}
+addEventListener("resize",resize); resize();
+
+let last=performance.now();
+let viewShift=0;    // NDC x-offset so the scene centres in the visible area
+function frame(now){
+  const dt=(now-last)/1000; last=now;
+  if(S.spin&&!dragging) cam.theta+=dt*0.22;
+  const pEl=document.getElementById("panel");
+  const tShift=pEl.classList.contains("hidden")?0:pEl.offsetWidth/innerWidth;
+  viewShift+=(tShift-viewShift)*Math.min(dt*6,1);
+  // ease dist toward fit on regenerate
+  /* zoom stays where the user sets it — no auto-return to fit */
+  const eye=[
+    cam.dist*Math.sin(cam.phi)*Math.cos(cam.theta),
+    cam.dist*Math.cos(cam.phi),
+    cam.dist*Math.sin(cam.phi)*Math.sin(cam.theta)];
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.uniformMatrix4fv(loc.uProj,false,new Float32Array(
+    mat4Perspective(38*Math.PI/180,canvas.width/canvas.height,0.1,120)));
+  gl.uniformMatrix4fv(loc.uView,false,new Float32Array(mat4LookAt(eye,[0,0,0],[0,1,0])));
+  gl.uniform3fv(loc.uEye,new Float32Array(eye));
+  gl.uniform1f(loc.uFar,cam.dist*2.6);
+  for(const [buf,attr] of [[bufPos,loc.aPos],[bufNrm,loc.aNrm],[bufCol,loc.aCol]]){
+    gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+    gl.enableVertexAttribArray(attr);
+    gl.vertexAttribPointer(attr,3,gl.FLOAT,false,0,0);
+  }
+  gl.uniform1f(loc.uFlat,S.wire?1:0);
+  gl.uniform1f(loc.uShiftX,viewShift);
+  gl.uniform1f(loc.uShiftY,floorShift);
+  gl.drawArrays(S.wire?gl.LINES:gl.TRIANGLES,0,vertCount);
+  requestAnimationFrame(frame);
+}
+
+/* ---------------- UI wiring ---------------- */
+const $=id=>document.getElementById(id);
+function bindRange(id,out,key,fmt){
+  $(id).addEventListener("input",e=>{
+    S[key]=parseFloat(e.target.value);
+    $(out).textContent=fmt(S[key]);
+    regenerate();
+  });
+}
+bindSeg("segDir","dir");
+// Add button: grow n tetras, starting from the picked face if one is selected
+$("addTet").addEventListener("click",()=>{
+  let n=parseInt($("addN").value)||1; n=Math.max(1,Math.min(99,n));
+  const bc=sculpture?(sculpture.baseTetCount||1):1;
+  for(let i=0;i<n;i++){
+    if(i===0&&selFace) plan.push({tet:selFace.tet%bc,slot:selFace.slot});
+    else plan.push(null);
+  }
+  opStack.push(n);
+  selFace=null;
+  S.count=plan.length+1;
+  regenerate();
+});
+// Undo: remove the tetras added by the last Add (or one, as fallback)
+$("undoTet").addEventListener("click",()=>{
+  const n=opStack.length?opStack.pop():(plan.length?1:0);
+  if(!n) return;
+  plan.length=Math.max(0,plan.length-n);
+  selFace=null;
+  S.count=plan.length+1;
+  regenerate();
+});
+bindRange("twist","oTwist","twist",v=>v+"°");
+bindRange("curl","oCurl","curl",v=>v+"°");
+bindRange("thick","oThick","thick",v=>v.toFixed(2));
+bindRange("hue","oHue","hue",v=>v+"°");
+function bindSeg(id,key,cb){
+  const seg=$(id);
+  seg.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
+    seg.querySelectorAll("button").forEach(x=>x.classList.remove("on"));
+    b.classList.add("on"); S[key]=parseInt(b.dataset.v); (cb||regenerate)();
+  }));
+}
+bindSeg("segMirror","structure");
+bindSeg("segPol","mirrorPol");
+bindSeg("segMlock","mirLock");
+bindSeg("segWire","wire");
+bindSeg("segColor","colorMode");
+bindSeg("segSpin","spin",()=>{});
+$("mutate").addEventListener("click",()=>{
+  S.mutSeed=(Math.random()*1e9)>>>0; S.mutAmt=0.16; regenerate();
+});
+$("reset").addEventListener("click",()=>{
+  Object.assign(S,{count:1,twist:0,curl:0,thick:0.01,structure:0,colorMode:0,hue:0,mutSeed:0,mutAmt:0,wire:0,mirrorPol:0,dir:0,mirLock:0});
+  plan=[]; opStack=[]; selFace=null; $("addN").value=1;
+  $("twist").value=0;$("oTwist").textContent="0°";
+  $("curl").value=0;$("oCurl").textContent="0°";
+  $("thick").value=0.01;$("oThick").textContent="0.01";
+  $("hue").value=0;$("oHue").textContent="0°";
+  [["segMirror",0],["segPol",0],["segMlock",0],["segColor",0],["segWire",0],["segDir",0]].forEach(([id,v])=>{
+    $(id).querySelectorAll("button").forEach(b=>b.classList.toggle("on",parseInt(b.dataset.v)===v));});
+  regenerate();
+});
+$("savePng").addEventListener("click",()=>{
+  const a=document.createElement("a");
+  a.download="az4d-tetra-sculpture.png";
+  a.href=canvas.toDataURL("image/png"); a.click();
+});
+/* exports use the EXACT solid geometry as rendered
+   (in Wire view the export is the solid equivalent) */
+function exportMesh(){
+  const st=sculpture;
+  const faceList=computeFaces(st.nodes,st.tets);
+  const mm=beamMesh(st.nodes,st.edges,S.thick,S.colorMode,S.hue,false,faceList,st.tets,false,null);
+  // rest the model on the ground plane: shift so ymin = 0
+  let minY=1e9;
+  for(let i=1;i<mm.pos.length;i+=3) minY=Math.min(minY,mm.pos[i]);
+  for(let i=1;i<mm.pos.length;i+=3) mm.pos[i]-=minY;
+  return mm;
+}
+function download(name,text){
+  const blob=new Blob([text],{type:"text/plain"});
+  const a=document.createElement("a");
+  a.download=name; a.href=URL.createObjectURL(blob); a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+$("saveObj").addEventListener("click",()=>{
+  const m=exportMesh(), P=m.pos, N=m.nrm, n=P.length/3;
+  let out="# AZ4D TetraBuilder export — exact render geometry\n";
+  for(let i=0;i<n;i++) out+="v "+P[3*i].toFixed(6)+" "+P[3*i+1].toFixed(6)+" "+P[3*i+2].toFixed(6)+"\n";
+  for(let i=0;i<n;i++) out+="vn "+N[3*i].toFixed(4)+" "+N[3*i+1].toFixed(4)+" "+N[3*i+2].toFixed(4)+"\n";
+  for(let i=0;i<n;i+=3) out+="f "+(i+1)+"//"+(i+1)+" "+(i+2)+"//"+(i+2)+" "+(i+3)+"//"+(i+3)+"\n";
+  download("az4d-tetra-sculpture.obj",out);
+});
+$("saveFbx").addEventListener("click",()=>{
+  const m=exportMesh(), P=m.pos, N=m.nrm, n=P.length/3;
+  const verts=[],norms=[],idx=[];
+  for(let i=0;i<n;i++){
+    verts.push(P[3*i].toFixed(6),P[3*i+1].toFixed(6),P[3*i+2].toFixed(6));
+    norms.push(N[3*i].toFixed(4),N[3*i+1].toFixed(4),N[3*i+2].toFixed(4));
+  }
+  for(let i=0;i<n;i+=3) idx.push(i,i+1,-(i+2)-1);   // FBX: last index of polygon is XOR'd with -1
+  const fbx='; FBX 6.1.0 project file\n'+
+'FBXHeaderExtension:  {\n\tFBXHeaderVersion: 1003\n\tFBXVersion: 6100\n\tCreator: "AZ4D TetraBuilder"\n}\n'+
+'Definitions:  {\n\tVersion: 100\n\tCount: 1\n\tObjectType: "Model" {\n\t\tCount: 1\n\t}\n}\n'+
+'Objects:  {\n\tModel: "Model::AZ4D_Tetra", "Mesh" {\n\t\tVersion: 232\n'+
+'\t\tProperties60:  {\n\t\t}\n\t\tMultiLayer: 0\n\t\tMultiTake: 1\n\t\tShading: Y\n\t\tCulling: "CullingOff"\n'+
+'\t\tVertices: '+verts.join(",")+'\n'+
+'\t\tPolygonVertexIndex: '+idx.join(",")+'\n'+
+'\t\tGeometryVersion: 124\n'+
+'\t\tLayerElementNormal: 0 {\n\t\t\tVersion: 101\n\t\t\tName: ""\n'+
+'\t\t\tMappingInformationType: "ByVertice"\n\t\t\tReferenceInformationType: "Direct"\n'+
+'\t\t\tNormals: '+norms.join(",")+'\n\t\t}\n'+
+'\t\tLayer: 0 {\n\t\t\tVersion: 100\n\t\t\tLayerElement:  {\n\t\t\t\tType: "LayerElementNormal"\n\t\t\t\tTypedIndex: 0\n\t\t\t}\n\t\t}\n\t}\n}\n'+
+'Connections:  {\n\tConnect: "OO", "Model::AZ4D_Tetra", "Model::Scene"\n}\n';
+  download("az4d-tetra-sculpture.fbx",fbx);
+});
+/* ---- save the current sculpture to the NEW projects page ---- */
+$("saveNew").addEventListener("click",()=>{
+  const b=$("saveNew");
+  try{
+    const key="az4d_projects";
+    const list=JSON.parse(localStorage.getItem(key)||"[]");
+    list.unshift({
+      id:"p"+Date.now().toString(36),
+      name:"PROJECT "+(list.length+1),
+      date:new Date().toISOString().slice(0,10),
+      tetras:sculpture.tets.length,
+      nodes:sculpture.nodes.map(p=>[+p[0].toFixed(4),+p[1].toFixed(4),+p[2].toFixed(4)]),
+      edges:sculpture.edges,
+      plan:plan.map(x=>x?{tet:x.tet,slot:x.slot}:null),   // full recipe so the
+      ops:opStack.slice(),                                 // project can be reopened,
+      S:{...S}                                             // edited and exported
+    });
+    list.length=Math.min(list.length,3);   // keep only the last three saves
+    localStorage.setItem(key,JSON.stringify(list));
+    b.textContent="Saved ✓ — see NEW";
+  }catch(err){ b.textContent="Save failed"; }
+  setTimeout(()=>b.textContent="Save to New Projects",1800);
+});
+
+$("shrink").addEventListener("click",()=>$("tab").click());
+$("tab").addEventListener("click",()=>{
+  $("panel").classList.toggle("hidden");
+  $("tab").textContent=$("panel").classList.contains("hidden")?"▸":"◂";
+});
+setTimeout(()=>{const h=$("hint");if(h)h.style.opacity=0;},7000);
+
+/* ---- reopen a saved project (?open=<id> from the SAVED page) ---- */
+function syncUI(){
+  $("twist").value=S.twist;  $("oTwist").textContent=S.twist+"°";
+  $("curl").value=S.curl;    $("oCurl").textContent=S.curl+"°";
+  $("thick").value=S.thick;  $("oThick").textContent=(+S.thick).toFixed(2);
+  $("hue").value=S.hue;      $("oHue").textContent=S.hue+"°";
+  [["segDir",S.dir],["segMirror",S.structure],["segPol",S.mirrorPol],
+   ["segMlock",S.mirLock],["segWire",S.wire],["segColor",S.colorMode],
+   ["segSpin",S.spin]].forEach(([id,v])=>{
+    $(id).querySelectorAll("button").forEach(b=>b.classList.toggle("on",parseInt(b.dataset.v)===v));});
+}
+function openSaved(){
+  const qs=new URLSearchParams(location.search);
+  const q=qs.get("open");
+  if(!q) return null;
+  try{
+    const list=JSON.parse(localStorage.getItem("az4d_projects")||"[]");
+    const p=list.find(x=>x&&x.id===q)||list[parseInt(q)];
+    if(!p||!p.plan) return null;
+    plan=p.plan.map(x=>x?{tet:x.tet,slot:x.slot}:null);
+    opStack=(p.ops||[]).slice();
+    Object.assign(S,p.S||{});
+    S.count=plan.length+1; selFace=null;
+    syncUI();
+    return qs.get("export")||true;   // "fbx" -> auto-download after load
+  }catch(err){ return null; }
+}
+
+/* ---------------- go ---------------- */
+const openedAs=openSaved();
+regenerate();
+cam.dist=cam.fit;
+if(openedAs==="fbx") setTimeout(()=>$("saveFbx").click(),700);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

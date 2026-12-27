@@ -63,7 +63,7 @@
 <body>
 
 <div id="brand">
-  <h1><a href="./" title="Back to the builder">AZ4D</a></h1>
+  <h1><a href="./" title="Home">AZ4D</a></h1>
 </div>
 <nav id="nav">
   <a href="info.html">INFO</a>
@@ -266,7 +266,7 @@ function viewer(id,opts){
   const grid=document.getElementById("grid");
   if(!saved.length){
     grid.insertAdjacentHTML("beforebegin",
-      '<p id="empty">NOTHING SAVED YET<br><a href="./">BUILD A SCULPTURE AND PRESS “SAVE TO NEW PROJECTS”</a></p>');
+      '<p id="empty">NOTHING SAVED YET<br><a href="tetrabuilder.html">BUILD A SCULPTURE AND PRESS “SAVE TO NEW PROJECTS”</a></p>');
     return;
   }
   const frag=document.createDocumentFragment();
@@ -275,9 +275,9 @@ function viewer(id,opts){
     const div=document.createElement("div");
     div.className="proj";
     const ref=encodeURIComponent(p.id||i);
-    const openLink=p.plan?'<a href="./?open='+ref+
+    const openLink=p.plan?'<a href="tetrabuilder.html?open='+ref+
       '" title="Open in the builder to edit &amp; export">OPEN</a> · ':'';
-    const fbxLink=p.plan?'<a href="./?open='+ref+
+    const fbxLink=p.plan?'<a href="tetrabuilder.html?open='+ref+
       '&amp;export=fbx" title="Download this sculpture as .FBX">FBX</a> · ':'';
     div.innerHTML='<div class="frame"><canvas id="sv'+i+'"></canvas></div>'+
       '<h2></h2><p>'+(p.tetras||"?")+' TETRAHEDRA · SAVED '+(p.date||"")+
