@@ -94,23 +94,23 @@
 <aside id="panel" class="hidden">
   <button class="btn" id="shrink" style="padding:7px 0">◂&ensp;Hide</button>
 
-  <div class="ctl"><label>Groups <output id="oGroups">6</output></label>
-    <input type="range" id="groups" min="1" max="24" step="1" value="6"></div>
+  <div class="ctl"><label>Groups <output id="oGroups">2</output></label>
+    <input type="range" id="groups" min="1" max="24" step="1" value="2"></div>
 
-  <div class="ctl"><label>Particles / group <output id="oPer">2500</output></label>
-    <input type="range" id="per" min="100" max="5000" step="100" value="2500"></div>
+  <div class="ctl"><label>Particles / group <output id="oPer">5000</output></label>
+    <input type="range" id="per" min="100" max="5000" step="100" value="5000"></div>
 
-  <div class="ctl"><label>Size <output id="oSize">1.6</output></label>
-    <input type="range" id="size" min="0.5" max="5" step="0.1" value="1.6"></div>
+  <div class="ctl"><label>Size <output id="oSize">0.8</output></label>
+    <input type="range" id="size" min="0.5" max="5" step="0.1" value="0.8"></div>
 
   <div class="ctl"><label>Turbulence <output id="oTurb">1.0</output></label>
     <input type="range" id="turb" min="0" max="3" step="0.05" value="1"></div>
 
-  <div class="ctl"><label>Speed <output id="oSpeed">1.0</output></label>
-    <input type="range" id="speed" min="0" max="3" step="0.05" value="1"></div>
+  <div class="ctl"><label>Speed <output id="oSpeed">0.40</output></label>
+    <input type="range" id="speed" min="0" max="3" step="0.05" value="0.4"></div>
 
-  <div class="ctl"><label>Spread <output id="oSpread">1.0</output></label>
-    <input type="range" id="spread" min="0.4" max="2.2" step="0.05" value="1"></div>
+  <div class="ctl"><label>Spread <output id="oSpread">1.85</output></label>
+    <input type="range" id="spread" min="0.4" max="2.2" step="0.05" value="1.85"></div>
 
   <div class="ctl"><label>Point color <output id="oColor">#0D0D0D</output></label>
     <input type="color" id="color" value="#0d0d0d"></div>
@@ -209,7 +209,7 @@ function mat4LookAt(ex,ey,ez){
 /* ---------------- particle state ----------------
    Like the original .toe: N groups, each with its own drifting
    center, and a per-group particle count.                      */
-const S={groups:6,per:2500,count:15000,size:1.6,turb:1,speed:1,spread:1,play:1,spin:1,
+const S={groups:2,per:5000,count:10000,size:0.8,turb:1,speed:0.4,spread:1.85,play:1,spin:1,
          color:[0.05,0.05,0.05]};
 const MAX=40000, NG=24;
 const pos=new Float32Array(MAX*3);
