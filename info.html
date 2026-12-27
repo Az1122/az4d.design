@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AZ4D — INFO · Alexander Zaklynsky</title>
+<style>
+  :root{
+    --ink:#0a0a0a; --dim:rgba(0,0,0,.55); --faint:rgba(0,0,0,.32);
+    --hair:rgba(0,0,0,.12);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{background:#fff;color:var(--ink);
+    font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  ::selection{background:#000;color:#fff}
+
+  /* ---------- brand (same header as the builder) ---------- */
+  #brand{position:fixed;top:26px;left:50%;transform:translateX(-50%);
+    display:flex;align-items:baseline;gap:34px;z-index:5;
+    background:linear-gradient(to bottom,rgba(255,255,255,.96),rgba(255,255,255,0));
+    padding:0 20px 14px}
+  #brand h1{font-size:15px;font-weight:300;letter-spacing:.55em;text-indent:.55em}
+  #brand h1 a{color:var(--ink);text-decoration:none}
+  #nav{position:fixed;top:31px;right:28px;display:flex;gap:24px;z-index:6}
+  #nav a{font-size:10px;font-weight:300;letter-spacing:.34em;text-indent:.34em;
+    color:var(--dim);text-decoration:none;transition:color .35s ease}
+  #nav a:hover{color:var(--ink)}
+  #nav a.here{color:var(--ink)}
+
+  /* ---------- page ---------- */
+  main{max-width:760px;margin:0 auto;padding:130px 34px 70px}
+  h2#name{font-size:17px;font-weight:300;letter-spacing:.32em;text-indent:.32em;
+    text-align:center}
+  #statement{margin:44px auto 0;max-width:600px;font-size:11.5px;line-height:1.7;
+    color:var(--dim);text-align:justify;hyphens:auto;-webkit-hyphens:auto}
+
+  @media(max-width:640px){
+    #brand{top:18px;gap:18px}
+    #nav{top:22px;right:16px;gap:16px}
+    main{padding:110px 22px 50px}
+  }
+</style>
+</head>
+<body>
+
+<div id="brand">
+  <h1><a href="./" title="Back to the builder">AZ4D</a></h1>
+</div>
+<nav id="nav">
+  <a href="info.html" class="here">INFO</a>
+  <a href="new.html">SAVED</a>
+  <a href="other.html">OTHER</a>
+</nav>
+
+<main>
+  <h2 id="name">ALEXANDER ZAKLYNSKY</h2>
+  <p id="statement">Breaking the two and three dimensional fields of traditional art
+    into the fourth dimension is the main drive in my creative process. Infusing
+    these fields with aesthetic resonance is the goal. Expression, abstraction,
+    representation and spatialism converge in my work through meditative explorations
+    of perspective, color and structure. I aim to build physical and visual stimuli
+    into multi sensory experiences that lead the viewer to a state of reflection and
+    pause. My work navigates the contemporary landscape establishing platforms from
+    which to gain new perspectives. In my paintings I work with collaging photographic
+    and designed elements, layering combinations of color, patterns and stenciled
+    imagery. I work with a broad range of media and techniques, using my paintings as
+    stepping stones into atmospheric sculptures and audio/visual installations.
+    I incorporate various themes in my work, from ancient mythologies, my own
+    heritage, new media and societal trends to investigations of art and its
+    presentation in contemporary culture. I develop my art through a studio practice
+    of collaboration, research, exploration and experimentation. In exploring the
+    creative process I search for ways to achieve an aesthetic balance with
+    conceptual and visual clarity.</p>
+</main>
+
+<script>
+/* Pick the width at which the last line comes out full, so the text is a solid block. */
+(function(){
+  var el=document.getElementById('statement'), t=el.firstChild, last=0;
+  function fit(){
+    var room=Math.min(600,el.parentNode.clientWidth-
+      parseFloat(getComputedStyle(el.parentNode).paddingLeft)*2);
+    if(room===last) return; last=room;
+    el.style.textAlign='left'; el.style.textAlignLast='auto';
+    var best=room, fill=0, r=document.createRange();
+    r.setStart(t,t.length-1); r.setEnd(t,t.length);
+    for(var w=room; w>=room*.75; w--){
+      el.style.width=w+'px';
+      var f=(r.getBoundingClientRect().right-el.getBoundingClientRect().left)/w;
+      if(f>fill){fill=f;best=w}
+    }
+    el.style.width=best+'px'; el.style.textAlign='justify';
+    if(fill>.88) el.style.textAlignLast='justify';
+  }
+  fit(); addEventListener('resize',fit);
+})();
+</script>
+
+</body>
+</html>
