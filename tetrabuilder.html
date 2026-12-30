@@ -26,6 +26,7 @@
     letter-spacing:.34em;text-indent:.34em;color:var(--dim);
     text-decoration:none;transition:color .35s ease}
   #nav a:hover{color:var(--ink)}
+  #nav a.here{color:var(--ink)}
 
   /* ---------- panel : transparent left column ---------- */
   #panel{position:fixed;top:0;left:0;bottom:0;width:250px;z-index:10;
@@ -110,8 +111,8 @@
 </div>
 <nav id="nav">
   <a href="info.html">INFO</a>
-  <a href="new.html">SAVED</a>
-  <a href="other.html">OTHER</a>
+  <a href="new.html" class="here">TETRA</a>
+  <a href="88.html">88.APP</a>
 </nav>
 
 <aside id="panel">
@@ -189,7 +190,7 @@
 
   <div class="hr"></div>
 
-  <button class="btn" id="saveNew" title="Save this sculpture to the NEW projects page">Save to New Projects</button>
+  <button class="btn" id="saveNew" title="Save this sculpture to the TETRA page">Save to Tetra</button>
 
   <div id="dock">
     <button class="btn solid" id="savePng" title="Save image">PNG</button>
@@ -924,9 +925,9 @@ $("saveNew").addEventListener("click",()=>{
     });
     list.length=Math.min(list.length,3);   // keep only the last three saves
     localStorage.setItem(key,JSON.stringify(list));
-    b.textContent="Saved ✓ — see NEW";
+    b.textContent="Saved ✓ — see TETRA";
   }catch(err){ b.textContent="Save failed"; }
-  setTimeout(()=>b.textContent="Save to New Projects",1800);
+  setTimeout(()=>b.textContent="Save to Tetra",1800);
 });
 
 $("shrink").addEventListener("click",()=>$("tab").click());

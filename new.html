@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AZ4D — NEW</title>
+<title>AZ4D — TETRA</title>
 <style>
   :root{
     --ink:#0a0a0a; --dim:rgba(0,0,0,.55); --faint:rgba(0,0,0,.22);
@@ -31,6 +31,11 @@
   main{max-width:1180px;margin:0 auto;padding:120px 34px 60px}
   #lede{font-size:10px;letter-spacing:.34em;text-indent:.34em;color:var(--dim);
     text-align:center;margin-bottom:64px}
+  #build{text-align:center;margin:-24px 0 64px}
+  #build a{display:inline-block;font-size:9px;letter-spacing:.28em;text-indent:.28em;
+    color:var(--dim);text-decoration:none;border:1px solid var(--hair);
+    padding:12px 24px;transition:all .35s ease}
+  #build a:hover{color:#fff;background:var(--ink);border-color:var(--ink)}
   #empty{font-size:9px;letter-spacing:.3em;text-indent:.3em;color:var(--faint);
     text-align:center;line-height:2.4;padding:60px 20px}
   #empty a{color:var(--dim);text-decoration:none}
@@ -68,12 +73,13 @@
 </div>
 <nav id="nav">
   <a href="info.html">INFO</a>
-  <a href="new.html" class="here">SAVED</a>
-  <a href="other.html">OTHER</a>
+  <a href="new.html" class="here">TETRA</a>
+  <a href="88.html">88.APP</a>
 </nav>
 
 <main>
-  <p id="lede">SAVED PROJECTS</p>
+  <p id="lede">TETRA — BUILD / SAVED PROJECTS</p>
+  <p id="build"><a href="tetrabuilder.html">OPEN TETRABUILDER</a></p>
 
   <div id="grid"></div>
 
@@ -267,7 +273,7 @@ function viewer(id,opts){
   const grid=document.getElementById("grid");
   if(!saved.length){
     grid.insertAdjacentHTML("beforebegin",
-      '<p id="empty">NOTHING SAVED YET<br><a href="tetrabuilder.html">BUILD A SCULPTURE AND PRESS “SAVE TO NEW PROJECTS”</a></p>');
+      '<p id="empty">NOTHING SAVED YET<br>BUILD A SCULPTURE AND PRESS “SAVE TO TETRA”</p>');
     return;
   }
   const frag=document.createDocumentFragment();
