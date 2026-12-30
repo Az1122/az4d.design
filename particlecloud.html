@@ -95,8 +95,8 @@
 <aside id="panel">
   <button class="btn" id="shrink" style="padding:7px 0">◂&ensp;Hide</button>
 
-  <div class="ctl"><label>Groups <output id="oGroups">2</output></label>
-    <input type="range" id="groups" min="1" max="24" step="1" value="2"></div>
+  <div class="ctl"><label>Groups <output id="oGroups">1</output></label>
+    <input type="range" id="groups" min="1" max="24" step="1" value="1"></div>
 
   <div class="ctl"><label>Particles / group <output id="oPer">5000</output></label>
     <input type="range" id="per" min="100" max="5000" step="100" value="5000"></div>
@@ -155,9 +155,10 @@ const gl=canvas.getContext("webgl",{antialias:false,preserveDrawingBuffer:true})
 const VS=`
 attribute vec3 aPos;
 uniform mat4 uProj,uView; uniform float uSize; uniform float uShiftX;
+uniform vec3 uCenter;
 varying float vZ;
 void main(){
-  vec4 v=uView*vec4(aPos,1.0);
+  vec4 v=uView*vec4(aPos-uCenter,1.0);
   vZ=-v.z;
   gl_Position=uProj*v;
   gl_Position.x+=uShiftX*gl_Position.w;
@@ -187,7 +188,8 @@ const loc={aPos:gl.getAttribLocation(prog,"aPos"),
   uSize:gl.getUniformLocation(prog,"uSize"),
   uFar:gl.getUniformLocation(prog,"uFar"),
   uColor:gl.getUniformLocation(prog,"uColor"),
-  uShiftX:gl.getUniformLocation(prog,"uShiftX")};
+  uShiftX:gl.getUniformLocation(prog,"uShiftX"),
+  uCenter:gl.getUniformLocation(prog,"uCenter")};
 gl.enable(gl.BLEND);
 gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
 gl.clearColor(1,1,1,1);
@@ -210,7 +212,7 @@ function mat4LookAt(ex,ey,ez){
 /* ---------------- particle state ----------------
    Like the original .toe: N groups, each with its own drifting
    center, and a per-group particle count.                      */
-const S={groups:2,per:5000,count:10000,size:0.8,turb:1,speed:0.4,spread:1.85,play:1,spin:1,
+const S={groups:1,per:5000,count:5000,size:0.8,turb:1,speed:0.4,spread:1.85,play:1,spin:1,
          color:[0.05,0.05,0.05]};
 const MAX=40000, NG=24;
 const pos=new Float32Array(MAX*3);
@@ -372,6 +374,17 @@ function endLoop(){
   b.textContent="Loop";
 }
 
+/* a single group is kept in the middle of the view: the camera follows the
+   cloud's own centre, easing back to the origin when there are more groups */
+const ctr=[0,0,0]; let ctrMix=S.groups===1?1:0;
+function updateCentre(dt){
+  if(loop) return;                       // hold still so a recording loops cleanly
+  ctrMix+=((S.groups===1?1:0)-ctrMix)*Math.min(dt*3,1);
+  let x=0,y=0,z=0; const n=S.count;
+  for(let j=0;j<n*3;j+=3){x+=pos[j];y+=pos[j+1];z+=pos[j+2];}
+  ctr[0]=x/n*ctrMix; ctr[1]=y/n*ctrMix; ctr[2]=z/n*ctrMix;
+}
+
 let last=performance.now(), viewShift=0;
 function frame(now){
   const dt=Math.min((now-last)/1000,0.05); last=now;
@@ -386,6 +399,7 @@ function frame(now){
     if(S.play) step(dt);
     if(S.spin&&!dragging) cam.theta+=dt*0.16;
   }
+  updateCentre(dt);
   const pEl=document.getElementById("panel");
   const tShift=pEl.classList.contains("hidden")?0:pEl.offsetWidth/innerWidth;
   viewShift+=(tShift-viewShift)*Math.min(dt*6,1);
@@ -402,6 +416,7 @@ function frame(now){
   gl.uniform1f(loc.uFar,cam.dist*2.8);
   gl.uniform3f(loc.uColor,S.color[0],S.color[1],S.color[2]);
   gl.uniform1f(loc.uShiftX,viewShift);
+  gl.uniform3f(loc.uCenter,ctr[0],ctr[1],ctr[2]);
   gl.drawArrays(gl.POINTS,0,S.count);
   requestAnimationFrame(frame);
 }
