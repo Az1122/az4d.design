@@ -31,14 +31,13 @@
   main{max-width:760px;margin:0 auto;padding:130px 34px 70px}
   h2#name{font-size:17px;font-weight:300;letter-spacing:.32em;text-indent:.32em;
     text-align:center}
-  #statement{margin:44px auto 0;max-width:600px;font-size:11.5px;line-height:1.7;
+  #statement{margin:0 auto;max-width:600px;font-size:11.5px;line-height:1.7;
     color:var(--dim);text-align:justify;hyphens:auto;-webkit-hyphens:auto}
 
-  /* ---------- the statement turns to water ---------- */
-  main{position:relative}
-  #water{display:none;position:absolute;pointer-events:none}
-  #statement.melted{color:transparent}
-  ::highlight(solid){color:rgba(0,0,0,.55)}
+  /* ---------- the statement is a gyroscope of text ---------- */
+  #orbit{position:relative;margin-top:36px;display:flex;align-items:center;outline:none}
+  #rings{position:absolute;pointer-events:none}
+  #statement.adrift{color:transparent}
 
   /* keeps the header readable while the works scroll under it */
   body::before{content:"";position:fixed;top:0;left:0;right:0;height:84px;z-index:4;pointer-events:none;
@@ -90,7 +89,7 @@
 
 <main>
   <h2 id="name">ALEXANDER ZAKLYNSKY</h2>
-  <p id="statement">Breaking the two and three dimensional fields of traditional art
+  <div id="orbit"><p id="statement">Breaking the two and three dimensional fields of traditional art
     into the fourth dimension is the main drive in my creative process. Infusing
     these fields with aesthetic resonance is the goal. Expression, abstraction,
     representation and spatialism converge in my work through meditative explorations
@@ -106,7 +105,7 @@
     presentation in contemporary culture. I develop my art through a studio practice
     of collaboration, research, exploration and experimentation. In exploring the
     creative process I search for ways to achieve an aesthetic balance with
-    conceptual and visual clarity.</p>
+    conceptual and visual clarity.</p></div>
 </main>
 
 <section id="works" aria-label="Works">
@@ -293,255 +292,137 @@
 </script>
 
 <script>
-/* Mouse over the statement: the letters melt, fall and pool on the bottom line of the text block.
-   Mouse away: the water rises and becomes the text again. The real text never leaves the page. */
+/* The statement is a gyroscope of text: rings nested inside each other, each at its own angle, in perspective.
+   Mouse over (or tap, or keyboard focus): the letters settle into the readable text. */
 (function(){
-  var el=document.getElementById('statement');
+  var box=document.getElementById('orbit'), el=document.getElementById('statement');
   if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var cv=document.createElement('canvas'); cv.id='water'; cv.setAttribute('aria-hidden','true');
-  var gl=cv.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false});
-  if(!gl) return;
-  el.parentNode.appendChild(cv);
+  var cv=document.createElement('canvas'), c=cv.getContext('2d'); if(!c) return;
+  cv.id='rings'; cv.setAttribute('aria-hidden','true'); box.appendChild(cv); box.tabIndex=0;
 
-  var GRAV=1000, PER=8, COL=4;            /* fall speed, droplets per letter, px per wave column */
-  var W=0,H=0,D=1,N=0,hgt,vel,hpx;        /* text block, pixel ratio, wave columns */
-  var state='idle', parts=[], spray=[], letters=[], landed=0, level=0, over=false, leftAt=0,
-      last=0, clock=0, mx=0,my=0,pmx=0,pmy=0, buf=new Float32Array(0);
-  var hl=(window.CSS&&CSS.highlights&&window.Highlight)?new Highlight():null;
-  if(hl) CSS.highlights.set('solid',hl);
+  var SIZE=195, CORE=.2, LINES=18, LETTER=.76, TWIST=.33, EYE=3.2, TIME=1.5;  /* outer radius, innermost ring as a share of it, rings, letter size, lean between rings, viewing distance in radii, seconds to settle */
+  var rings=[], glyphs=[], S=0, D=1, rad=0, scale=1, font='', ink='', ox=0, oy=0,
+      read=false, p=0, clock=0, last=0, seen=true, running=false, timer=0, wide=0, atlas, CELL=0, Q=0;
 
-  /* ---------- drawing: droplets are summed into a field, the field is shaded as water ---------- */
-  function prog(v,f){
-    var p=gl.createProgram();
-    [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]].forEach(function(s){
-      var o=gl.createShader(s[0]); gl.shaderSource(o,s[1]); gl.compileShader(o);
-      if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(o));
-      gl.attachShader(p,o);
+  /* run the words round n rings, largest first, starting over when they end */
+  function pour(words,n,k){
+    var out=[], w=0, space=words.space*k;
+    for(var i=0;i<n;i++){
+      var size=1-(1-CORE)*i/(n-1), round=2*Math.PI*rad*size, used=0, row=[], v;
+      while(used+(v=words[w%words.length]).w*k+space<=round){used+=v.w*k+space; row.push({at:v.at,s:v.s,copy:w>=words.length}); w++}
+      out.push({size:size,round:round,used:used,row:row});
+    }
+    return out;
+  }
+  function build(){
+    var t=el.firstChild, s=t.data, cs=getComputedStyle(el), i, m;
+    wide=innerWidth; font=cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily; c.font=font;
+    el.classList.remove('adrift'); ink=+(getComputedStyle(el).color.match(/[\d.]+/g)[3]||1);
+    var words=[], re=/\S+/g, W={};
+    function adv(ch){return W[ch]||(W[ch]=c.measureText(ch).width)}
+    while((m=re.exec(s))){var w={at:m.index,s:m[0],w:0}; for(i=0;i<w.s.length;i++) w.w+=adv(w.s[i]); words.push(w)}
+    words.space=adv(' ')*1.4;
+
+    rad=Math.min(SIZE,document.documentElement.clientWidth/2-22);
+    var k=LETTER, got=pour(words,LINES,k); scale=k;
+
+    S=Math.ceil(2*(rad*1.06+14)); D=Math.min(devicePixelRatio||1,2);
+    box.style.minHeight=S+'px';
+    var b=box.getBoundingClientRect(), e=el.getBoundingClientRect();
+    /* the canvas covers the rings and the text block */
+    var cw=Math.max(S,e.width+20), ch=Math.max(S,e.height+20);
+    cv.width=Math.round(cw*D); cv.height=Math.round(ch*D); cv.style.width=cw+'px'; cv.style.height=ch+'px';
+    var left=(b.width-cw)/2, top=(b.height-ch)/2;
+    cv.style.left=left+'px'; cv.style.top=top+'px'; ox=cw/2; oy=ch/2;
+
+    var mx=c.measureText('x'), asc=mx.fontBoundingBoxAscent, all=asc+mx.fontBoundingBoxDescent, r=document.createRange();
+    rings=[]; glyphs=[];
+    got.forEach(function(q,j){
+      var R={size:q.size,turn:(j%2?1:-1)*(.08+.025*((j*3)%5))/Math.sqrt(q.size),start:j*1.9,step:j}, a=0,
+          stretch=q.round/q.used;
+      rings.push(R);
+      q.row.forEach(function(w){
+        for(var i=0;i<w.s.length;i++){
+          var v=adv(w.s[i])*k*stretch;
+          r.setStart(t,w.at+i); r.setEnd(t,w.at+i+1);
+          var h=r.getClientRects()[0]||e;
+          glyphs.push({s:w.s[i],R:R,a:(a+v/2)/q.round*2*Math.PI,hx:h.left-b.left-left+h.width/2,
+            hy:h.top-b.top-top+h.height*asc/all,wait:Math.random()*.35,copy:w.copy});
+          a+=v;
+        }
+        a+=words.space*k*stretch;
+      });
     });
-    gl.bindAttribLocation(p,0,'a'); gl.linkProgram(p); return p;
+    sheet(); show();
   }
-  var dots=prog(
-    'attribute vec4 a;uniform vec3 s;varying float k;void main(){k=a.w;'+
-    'gl_Position=vec4(a.x/s.x*2.-1.,1.-a.y/s.y*2.,0.,1.);gl_PointSize=a.z*2.*s.z;}',
-    'precision mediump float;varying float k;void main(){vec2 d=gl_PointCoord*2.-1.;'+
-    'float f=max(0.,1.-dot(d,d));f*=f*.9;gl_FragColor=vec4(f,f*k,0.,1.);}');
-  var water=prog(
-    'attribute vec4 a;void main(){gl_Position=vec4(a.xy,0.,1.);}',
-    ['precision highp float;uniform sampler2D F,Q;uniform vec3 s;uniform float n,t;',
-     'float q(float i){vec2 c=texture2D(Q,vec2((i+.5)/n,.5)).rg;return (c.r*255.*256.+c.g*255.)/65535.*s.y;}',
-     'float top(float x){float i=clamp(x/4.,0.,n-1.001);float j=floor(i);return mix(q(j),q(j+1.),i-j);}',
-     'float fld(vec2 p){float h=top(p.x);return texture2D(F,p/s.xy).r*(1.-smoothstep(0.,5.,h-p.y)*clamp(h*.4,0.,1.))+smoothstep(-3.,3.,h-p.y)*clamp(h*.4,0.,1.);}',
-     'void main(){vec2 p=gl_FragCoord.xy/s.z;float f=fld(p);if(f<.3){gl_FragColor=vec4(0.);return;}',
-     'vec2 g=vec2(fld(p+vec2(1.,0.))-fld(p-vec2(1.,0.)),fld(p+vec2(0.,1.))-fld(p-vec2(0.,1.)));',
-     'vec3 m=normalize(vec3(-g*2.2,1.));float rim=1.-m.z;',
-     'vec2 c=texture2D(F,p/s.xy).rg;float ink=c.r>.02?clamp(c.g/c.r,0.,1.):0.;',
-     'float h=top(p.x),dep=clamp((h-p.y)/max(s.y*.17,1.),0.,1.);ink*=1.-step(p.y,h);',
-     'float w=sin(p.x*.021+t*.9+sin(p.y*.05-t*.6)*1.6)+sin(p.x*.034-t*.7+p.y*.06);',
-     'float glint=smoothstep(1.25,2.,w)*step(p.y,h-3.)*.35;',
-     'vec3 col=mix(vec3(.60,.78,.88),vec3(.10,.30,.42),clamp(rim*1.1+dep*.45,0.,1.));',
-     'float al=.34+rim*.5+dep*.26;',
-     'float sp=pow(max(dot(m,normalize(vec3(-.45,.75,.75))),0.),26.)*smoothstep(.02,.2,rim);',
-     'col=mix(col,vec3(1.),clamp(sp+glint,0.,1.));al=max(al,sp*.9);',
-     'col=mix(col,vec3(0.),ink);al=mix(al,.6,ink);',
-     'al*=smoothstep(.4,.6,f);gl_FragColor=vec4(col*al,al);}'].join('\n'));
-  var U={ds:gl.getUniformLocation(dots,'s'),ws:gl.getUniformLocation(water,'s'),n:gl.getUniformLocation(water,'n'),
-         t:gl.getUniformLocation(water,'t'),F:gl.getUniformLocation(water,'F'),Q:gl.getUniformLocation(water,'Q')};
-  var vb=gl.createBuffer(), quad=gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER,quad);
-  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,0,0, 3,-1,0,0, -1,3,0,0]),gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);
-  function tex(){
-    var t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t);
-    [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],
-     [gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]]
-      .forEach(function(p){gl.texParameteri(gl.TEXTURE_2D,p[0],p[1])});
-    return t;
-  }
-  var field=tex(), waves=tex(), fb=gl.createFramebuffer();
 
-  function size(){
-    var b=el.getBoundingClientRect(), m=el.parentNode.getBoundingClientRect();
-    W=b.width; H=b.height; cv.style.left=b.left-m.left+'px'; cv.style.top=b.top-m.top+'px';
-    D=Math.min(devicePixelRatio||1,2);
-    cv.width=Math.round(W*D); cv.height=Math.round(H*D); cv.style.width=W+'px'; cv.style.height=H+'px';
-    gl.bindTexture(gl.TEXTURE_2D,field);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,cv.width,cv.height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
-    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,field,0);
-    N=Math.ceil(W/COL)+1; hgt=new Float32Array(N); vel=new Float32Array(N); hpx=new Uint8Array(N*4);
+  /* every letter drawn once, upright; each frame only turns and places these pictures */
+  function sheet(){
+    var px=parseFloat(getComputedStyle(el).fontSize), ids={}, list=[], g;
+    CELL=Math.ceil(px*2.2); Q=Math.round(CELL*D*2);
+    glyphs.forEach(function(q){if(!(q.s in ids)){ids[q.s]=list.length; list.push(q.s)} q.n=ids[q.s]});
+    atlas=document.createElement('canvas'); atlas.width=Q*list.length; atlas.height=Q; g=atlas.getContext('2d');
+    g.scale(Q/CELL,Q/CELL); g.font=font; g.fillStyle='#000'; g.textAlign='center';
+    list.forEach(function(ch,i){g.fillText(ch,(i+.5)*CELL,CELL*.65)});
+  }
+
+  function show(){
+    var still=p>=1;                      /* fully settled: hand over to the real, selectable text */
+    el.classList.toggle('adrift',!still); cv.style.visibility=still?'hidden':'visible';
+  }
+
+  function mul(A,B){
+    var o=[]; for(var i=0;i<3;i++) for(var j=0;j<3;j++) o.push(A[i*3]*B[j]+A[i*3+1]*B[j+3]+A[i*3+2]*B[j+6]);
+    return o;
+  }
+  function tilt(x,z){           /* lean towards the eye, then sideways */
+    var a=Math.cos(x),b=Math.sin(x),c=Math.cos(z),d=Math.sin(z);
+    return mul([c,-d,0,d,c,0,0,0,1],[1,0,0,0,a,-b,0,b,a]);
   }
 
   function draw(){
-    var all=parts.length+spray.length, n=0, i, p;
-    if(buf.length<all*4) buf=new Float32Array(all*4);
-    function put(p){buf[n++]=p.x;buf[n++]=p.y;buf[n++]=p.r;buf[n++]=p.ink}
-    for(i=0;i<parts.length;i++){p=parts[i]; if(p.on) put(p)}
-    for(i=0;i<spray.length;i++) put(spray[i]);
-    gl.viewport(0,0,cv.width,cv.height); gl.clearColor(0,0,0,0);
-    gl.bindFramebuffer(gl.FRAMEBUFFER,fb); gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.useProgram(dots); gl.uniform3f(U.ds,W,H,D);
-    gl.bindBuffer(gl.ARRAY_BUFFER,vb); gl.bufferData(gl.ARRAY_BUFFER,buf.subarray(0,n),gl.DYNAMIC_DRAW);
-    gl.vertexAttribPointer(0,4,gl.FLOAT,false,0,0);
-    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE); gl.drawArrays(gl.POINTS,0,n/4); gl.disable(gl.BLEND);
-    for(i=0;i<N;i++){
-      var v=Math.max(0,Math.min(1,(level+hgt[i]*Math.min(1,level/12))/H))*65535|0;
-      hpx[i*4]=v>>8; hpx[i*4+1]=v&255;
-    }
-    gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(water);
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,waves);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,N,1,0,gl.RGBA,gl.UNSIGNED_BYTE,hpx);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,field);
-    gl.uniform1i(U.F,0); gl.uniform1i(U.Q,1); gl.uniform3f(U.ws,W,H,D); gl.uniform1f(U.n,N); gl.uniform1f(U.t,clock);
-    gl.bindBuffer(gl.ARRAY_BUFFER,quad); gl.vertexAttribPointer(0,4,gl.FLOAT,false,0,0);
-    gl.drawArrays(gl.TRIANGLES,0,3);
-  }
-
-  /* ---------- letters: where each one sits and where its ink is ---------- */
-  function gather(){
-    var t=el.firstChild, s=t.data, cs=getComputedStyle(el), box=el.getBoundingClientRect(), ink={};
-    var g=document.createElement('canvas'), Z=4, c; g.width=g.height=96; c=g.getContext('2d',{willReadFrequently:true});
-    c.font=cs.fontWeight+' '+parseFloat(cs.fontSize)*Z+'px '+cs.fontFamily;
-    var m=c.measureText('x'), asc=m.fontBoundingBoxAscent, all=asc+m.fontBoundingBoxDescent;
-    function glyph(ch){
-      if(ink[ch]) return ink[ch];
-      c.clearRect(0,0,96,96); c.fillText(ch,8,60);
-      var d=c.getImageData(0,0,96,96).data, o=[];
-      for(var i=3,k=0;i<d.length;i+=4,k++) if(d[i]>120) o.push([(k%96-8)/Z,((k/96|0)-60)/Z]);
-      return ink[ch]=o.length?o:[[1,-1]];
-    }
-    letters=[]; parts=[];
-    for(var i=0;i<s.length;i++){
-      if(/\s/.test(s[i])) continue;
-      var r=document.createRange(); r.setStart(t,i); r.setEnd(t,i+1);
-      var b=r.getClientRects()[0]; if(!b||!b.width) continue;
-      var L={range:r,x:b.left-box.left+b.width/2,y:b.top-box.top+b.height/2,at:0,out:false,left:0},
-          base=b.top-box.top+b.height*asc/all, o=glyph(s[i]);
-      for(var k=0;k<PER;k++){
-        var q=o[Math.min(o.length-1,(k+Math.random())/PER*o.length|0)];
-        parts.push({L:L,hx:b.left-box.left+q[0],hy:base+q[1],x:0,y:0,vx:0,vy:0,r:1.3,ink:1,
-          on:false,down:false,lag:Math.random(),sx:0,sy:0,go:0});
-      }
-      letters.push(L);
-    }
-  }
-  function hide(L){L.out=true; if(hl) hl.delete(L.range)}
-  function back(L){L.out=false; if(hl) hl.add(L.range)}
-  function clearText(on){el.classList.toggle('melted',on)}
-
-  function melt(x,y){
-    size(); gather();
-    var b=el.getBoundingClientRect(); clock=0; landed=0; level=0; spray=[];
-    letters.forEach(function(L){
-      L.at=hl?Math.hypot(L.x+b.left-x,(L.y+b.top-y)*1.5)*.0026+Math.random()*.22:0;
-      if(hl) hl.add(L.range);
+    c.setTransform(1,0,0,1,0,0); c.globalAlpha=1; c.clearRect(0,0,cv.width,cv.height);
+    var w=clock*.07, world=mul(tilt(.3*Math.sin(clock*.11),.3*Math.sin(clock*.083+1)),
+                               [Math.cos(w),0,Math.sin(w),0,1,0,-Math.sin(w),0,Math.cos(w)]);
+    rings.forEach(function(R){
+      /* each ring leans a little further than the one outside it, and follows its movement */
+      R.m=mul(world,tilt(.9+clock*.11-R.step*TWIST,.95*Math.sin(clock*.08-R.step*.24)));
+      R.spin=R.start+R.turn*clock;
     });
-    clearText(true);
-    state='fall'; cv.style.display='block'; last=performance.now(); requestAnimationFrame(tick);
-  }
-  function rise(){
-    state='rise'; var t0=clock;
-    letters.forEach(function(L){L.at=t0+Math.random()*1.5; L.left=PER});
-    parts.forEach(function(p){p.go=p.L.at+p.lag*.35; p.on=false; p.down=true});
-  }
-  function end(){
-    state='idle'; parts=[]; spray=[]; letters=[]; if(hl) hl.clear(); clearText(false); cv.style.display='none';
-  }
-
-  function poke(x,f){
-    var c=x/COL;
-    for(var i=Math.max(0,c-4|0);i<=Math.min(N-1,c+4|0);i++) vel[i]+=f*Math.exp(-(i-c)*(i-c)/5);
-  }
-
-  function step(dt){
-    var b={left:0,top:0}, i, p, L, full=Math.max(30,Math.min(60,H*.17)), down=0;
-    clock+=dt;
-    /* waves */
-    for(var k=0;k<2;k++){
-      for(i=0;i<N;i++){
-        var a=hgt[i?i-1:0], c=hgt[i<N-1?i+1:i];
-        vel[i]+=((a+c-2*hgt[i])*1500-hgt[i]*5)*dt/2; vel[i]*=1-(.9+Math.abs(hgt[i])*.12)*dt/2;
-      }
-      for(i=0;i<N;i++) hgt[i]=Math.max(-level*.7,Math.min(26,hgt[i]+vel[i]*dt/2));
+    for(var i=0;i<glyphs.length;i++){
+      var g=glyphs[i], R=g.R, m=R.m, a=g.a+R.spin, sa=Math.sin(a), ca=Math.cos(a),
+          u=Math.max(0,Math.min(1,p*1.35-g.wait)); u=u*u*(3-2*u);
+      /* place on its ring, in perspective, and how the letter itself is turned */
+      var z=m[6]*sa+m[8]*ca, r=rad*R.size, q=EYE/(EYE-z*R.size), k=q*scale,
+          A=(m[0]*ca-m[2]*sa)*k, B=-(m[3]*ca-m[5]*sa)*k, C=-m[1]*k, E=m[4]*k,
+          x=ox+(m[0]*sa+m[2]*ca)*r*q+C*3.5, y=oy-(m[3]*sa+m[5]*ca)*r*q+E*3.5,
+          near=Math.max(0,Math.min(1,(z*(.55+.45*R.size)+.45)/1.15)), al=.14+.7*near*near*(3-2*near);
+      if(u){x+=(g.hx-x)*u; y+=(g.hy-y)*u; A+=(1-A)*u; B-=B*u; C-=C*u; E+=(1-E)*u; al+=((g.copy?0:ink)-al)*u}
+      if(al<.01) continue;
+      c.globalAlpha=al; c.setTransform(A*D,B*D,C*D,E*D,x*D,y*D);
+      c.drawImage(atlas,g.n*Q,0,Q,Q,-CELL/2,-CELL*.65,CELL,CELL);
     }
-    for(i=0,a=0;i<N;i++) a+=hgt[i]/N;
-    for(i=0;i<N;i++) hgt[i]-=a;
-    /* the mouse stirs the pool */
-    var dx=mx-pmx, dy=my-pmy, o=el.getBoundingClientRect(), lx=mx-o.left, ly=my-o.top; pmx=mx; pmy=my;
-    if(level>4&&lx>0&&lx<W&&ly>H-level-14&&ly<H+6) poke(lx,Math.max(-130,Math.min(130,dy*9-Math.abs(dx)*5)));
-
-    for(i=0;i<letters.length;i++){L=letters[i]; if(state==='fall'&&!L.out&&clock>=L.at) hide(L)}
-
-    for(i=0;i<parts.length;i++){
-      p=parts[i]; L=p.L;
-      if(state==='fall'||state==='pool'){
-        if(p.down){down++; continue}
-        if(clock<L.at) continue;
-        if(!p.on){p.on=true; p.x=b.left+p.hx; p.y=b.top+p.hy}
-        var age=clock-L.at, hang=.28+p.lag*.3;
-        p.ink=Math.max(0,1-age/.55);
-        p.r=1.3+Math.min(1,age/.5)*(1.9+p.lag*1.5);
-        if(age<hang){                                   /* gather into a hanging drop */
-          p.x+=(b.left+L.x-p.x)*2*dt; p.y+=(6+p.lag*16)*dt; p.vy=12;
-        }else{
-          p.vy+=GRAV*(.8+p.lag*.35)*dt; p.vx+=(b.left+L.x-p.x)*6*dt; p.vx*=1-2*dt;
-          p.x=Math.max(2,Math.min(W-2,p.x+p.vx*dt)); p.y+=p.vy*dt;
-          var c2=Math.max(0,Math.min(N-1,p.x/COL|0)), s=H-level-hgt[c2];
-          if(p.y>=s){
-            p.down=true; p.on=false; landed++; down++;
-            poke(p.x,-p.vy*.0008);
-            if(Math.random()<.3) spray.push({x:p.x,y:s-2,vx:(Math.random()-.5)*190,
-              vy:-p.vy*(.12+Math.random()*.26),r:1.5+Math.random()*1.7,ink:0});
-          }
-        }
-      }else if(state==='rise'){
-        if(!p.down||clock<p.go) continue;
-        if(!p.on){
-          p.on=true; landed--; p.sx=Math.max(3,Math.min(W-3,p.hx+(Math.random()-.5)*130));
-          p.sy=H-level+3; poke(p.sx,.9);
-        }
-        var u=Math.min(1,(clock-p.go)/1.15), e=u*u*(3-2*u), tx=b.left+p.hx, ty=b.top+p.hy;
-        p.x=p.sx+(tx-p.sx)*e+Math.sin(u*9+p.lag*6)*7*(1-e)*Math.min(1,u*4);
-        p.y=p.sy+(ty-p.sy)*e;
-        p.r=3.4-1.8*e; p.ink=Math.max(0,(u-.7)/.3);
-        if(u===1){p.down=false; p.on=false; if(--L.left===0) back(L); else p.on=true;
-          if(L.left===0) for(var j=i-i%PER;j<i-i%PER+PER;j++) parts[j].on=false;}
-      }
-    }
-    for(i=spray.length-1;i>=0;i--){
-      p=spray[i]; p.vy+=GRAV*dt; p.x+=p.vx*dt; p.y+=p.vy*dt;
-      if(p.x<2||p.x>W-2){p.vx*=-.5; p.x=Math.max(2,Math.min(W-2,p.x))}
-      if(p.y>H-level&&p.vy>0){poke(p.x,-p.vy*.02); spray.splice(i,1)}
-    }
-    level+=(full*landed/parts.length-level)*Math.min(1,5*dt);
-
-    if(state==='fall'&&down===parts.length)state='pool'
-    if(state==='pool'&&!over&&clock>leftAt+1.4) rise();
-    if(state==='rise'&&letters.every(function(L){return !L.out})&&level<.4) end();
   }
 
   function tick(now){
-    if(state==='idle') return;
-    var dt=Math.min(.033,(now-last)/1000); last=now;
-    step(dt); if(state==='idle') return;
-    draw(); requestAnimationFrame(tick);
+    var dt=Math.min(.05,(now-last)/1000); last=now;
+    p=Math.max(0,Math.min(1,p+(read?dt:-dt)/TIME)); clock+=dt;
+    show(); if(p<1) draw();
+    if(seen&&!(read&&p>=1)) requestAnimationFrame(tick); else running=false;
   }
+  function go(){if(!running){running=true; last=performance.now(); requestAnimationFrame(tick)}}
+  function set(on,wait){clearTimeout(timer); timer=setTimeout(function(){read=on; go()},wait||0)}
 
-  function enter(e){
-    if(e.pointerType==='touch') return;
-    over=true; if(state==='idle') melt(e.clientX,e.clientY);
-  }
-  el.addEventListener('pointerenter',enter); el.addEventListener('pointermove',enter);
-  el.addEventListener('pointerleave',function(){over=false; leftAt=clock});
-  el.addEventListener('click',function(e){          /* phones: tap the text */
-    if(e.pointerType==='touch'&&state==='idle'){over=false; melt(e.clientX,e.clientY); leftAt=3.5}
-  });
-  addEventListener('pointermove',function(e){mx=e.clientX; my=e.clientY},{passive:true});
-  var lw=innerWidth;
-  addEventListener('resize',function(){
-    if(state==='idle') return;
-    if(innerWidth!==lw) end();
-    lw=innerWidth;
-  });
+  box.addEventListener('pointerenter',function(e){if(e.pointerType!=='touch') set(true)});
+  box.addEventListener('pointerleave',function(e){if(e.pointerType!=='touch') set(false,350)});
+  box.addEventListener('click',function(e){if(e.pointerType==='touch') set(!read)});
+  box.addEventListener('focus',function(){if(box.matches(':focus-visible')) set(true)});
+  box.addEventListener('blur',function(){if(!box.matches(':hover')) set(false)});
+  addEventListener('resize',function(){if(innerWidth!==wide) {build(); go()}});
+  if(window.IntersectionObserver) new IntersectionObserver(function(e){
+    seen=e[e.length-1].isIntersecting; if(seen) go();
+  }).observe(box);
+  build(); go();
 })();
 </script>
 
