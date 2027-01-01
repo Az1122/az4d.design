@@ -101,23 +101,23 @@
   <div class="ctl"><label>Max / group <output id="oPer">5000</output></label>
     <input type="range" id="per" min="100" max="5000" step="100" value="5000"></div>
 
-  <div class="ctl"><label>Life <output id="oLife">8.0 s</output></label>
-    <input type="range" id="life" min="1" max="20" step="0.5" value="8"></div>
+  <div class="ctl"><label>Life <output id="oLife">15.0 s</output></label>
+    <input type="range" id="life" min="1" max="20" step="0.5" value="15"></div>
 
-  <div class="ctl"><label>Seed rate <output id="oRate">600 /s</output></label>
-    <input type="range" id="rate" min="20" max="2500" step="20" value="600"></div>
+  <div class="ctl"><label>Seed rate <output id="oRate">2500 /s</output></label>
+    <input type="range" id="rate" min="20" max="2500" step="20" value="2500"></div>
 
-  <div class="ctl"><label>Size <output id="oSize">1.5</output></label>
-    <input type="range" id="size" min="0.5" max="5" step="0.1" value="1.5"></div>
+  <div class="ctl"><label>Size <output id="oSize">1.9</output></label>
+    <input type="range" id="size" min="0.5" max="5" step="0.1" value="1.9"></div>
 
-  <div class="ctl"><label>Turbulence <output id="oTurb">1.0</output></label>
-    <input type="range" id="turb" min="0" max="3" step="0.05" value="1"></div>
+  <div class="ctl"><label>Turbulence <output id="oTurb">1.30</output></label>
+    <input type="range" id="turb" min="0" max="3" step="0.05" value="1.3"></div>
 
-  <div class="ctl"><label>Speed <output id="oSpeed">0.40</output></label>
-    <input type="range" id="speed" min="0" max="3" step="0.05" value="0.4"></div>
+  <div class="ctl"><label>Speed <output id="oSpeed">3.00</output></label>
+    <input type="range" id="speed" min="0" max="3" step="0.05" value="3"></div>
 
-  <div class="ctl"><label>Spread <output id="oSpread">1.85</output></label>
-    <input type="range" id="spread" min="0.4" max="2.2" step="0.05" value="1.85"></div>
+  <div class="ctl"><label>Spread <output id="oSpread">2.20</output></label>
+    <input type="range" id="spread" min="0.4" max="2.2" step="0.05" value="2.2"></div>
 
   <div class="ctl"><label style="margin-bottom:9px">Color</label>
     <div class="seg" id="segColor">
@@ -185,11 +185,13 @@ precision mediump float;
 uniform float uFar;
 uniform vec3 uColor;
 uniform float uSpectrum;
+uniform float uCycle;                 // 0..1 through the 30 s cycle: turns every hue once around
+uniform float uFade;                  // the whole cloud fades out and in around each reset
 varying float vZ,vAge,vFade;
 /* red to violet in OKLCH: equal steps of age look like equal steps of colour,
    with no band brighter or wider than another */
 vec3 spectrum(float a){
-  float h=radians(mix(25.0,330.0,a));
+  float h=radians(mix(25.0,330.0,a)+360.0*uCycle);
   vec2 k=0.19*vec2(cos(h),sin(h));
   vec3 m=vec3(0.63)+vec3(0.3963377774*k.x+0.2158037573*k.y,
                         -0.1055613458*k.x-0.0638541728*k.y,
@@ -207,7 +209,7 @@ void main(){
   float fog=clamp(1.0-vZ/uFar,0.0,1.0);
   vec3 ink=mix(vec3(1.0),uColor,fog*0.92+0.08);
   vec3 hue=mix(vec3(1.0),spectrum(clamp((vAge-0.03)/0.9,0.0,1.0)),min(1.0,fog*0.5+0.68));
-  gl_FragColor=vec4(mix(ink,hue,uSpectrum),0.85*vFade);
+  gl_FragColor=vec4(mix(ink,hue,uSpectrum),0.85*vFade*uFade);
 }`;
 function shader(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);
   if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o;}
@@ -218,6 +220,8 @@ gl.linkProgram(prog); gl.useProgram(prog);
 const loc={aPos:gl.getAttribLocation(prog,"aPos"),
   aAge:gl.getAttribLocation(prog,"aAge"),
   uSpectrum:gl.getUniformLocation(prog,"uSpectrum"),
+  uCycle:gl.getUniformLocation(prog,"uCycle"),
+  uFade:gl.getUniformLocation(prog,"uFade"),
   uProj:gl.getUniformLocation(prog,"uProj"),
   uView:gl.getUniformLocation(prog,"uView"),
   uSize:gl.getUniformLocation(prog,"uSize"),
@@ -247,8 +251,8 @@ function mat4LookAt(ex,ey,ez){
 /* ---------------- particle state ----------------
    Like the original .toe: N groups, each with its own drifting
    center, and a per-group particle count.                      */
-const S={groups:1,per:5000,count:5000,size:1.5,turb:1,speed:0.4,spread:1.85,play:1,spin:1,
-         color:[0.05,0.05,0.05],spectrum:1,life:8,rate:600};
+const S={groups:1,per:5000,count:5000,size:1.9,turb:1.3,speed:3,spread:2.2,play:1,spin:1,
+         color:[0.05,0.05,0.05],spectrum:1,life:15,rate:2500};
 const MAX=40000, NG=24;
 const pos=new Float32Array(MAX*3);
 const age=new Float32Array(MAX).fill(-1);   // share of its life a particle has used, -1 = waiting
@@ -279,9 +283,17 @@ function seed(i,a){
   way[j]=q*Math.cos(th); way[j+1]=q*Math.sin(th); way[j+2]=c;
   pos[j]=gc[g]+r*way[j]; pos[j+1]=gc[g+1]+r*way[j+1]; pos[j+2]=gc[g+2]+r*c;
 }
+/* every CYCLE seconds the cloud fades out and is seeded afresh, while its
+   colours travel once around the spectrum */
+const CYCLE=30, FADE=1.2;
+let clock=0;
+function tick(dt){
+  clock+=dt;
+  if(clock>=CYCLE){reseed();}
+}
 /* start as if the cloud had been running for a while: every age present */
 function reseed(){
-  seedTick++; rs=(1234567+seedTick*98765)>>>0;
+  clock=0; seedTick++; rs=(1234567+seedTick*98765)>>>0;
   age.fill(-1);
   const n=Math.min(S.count,Math.round(S.rate*S.life*S.groups));
   for(let i=0;i<n;i++) seed(i,rnd());
@@ -460,7 +472,7 @@ function frame(now){
       cam.theta=loop.theta0+Math.PI*2*phi;   // one full revolution per cycle
     }
   }else{
-    if(S.play) step(dt);
+    if(S.play){tick(dt); step(dt);}
     if(S.spin&&!dragging) cam.theta+=dt*0.16;
   }
   updateCentre(dt);
@@ -475,6 +487,10 @@ function frame(now){
   gl.bindBuffer(gl.ARRAY_BUFFER,ageBuf);
   gl.bufferSubData(gl.ARRAY_BUFFER,0,age.subarray(0,S.count));
   gl.uniform1f(loc.uSpectrum,S.spectrum);
+  // a recording is one cycle long, so it takes the full colour turn but no reset
+  const turn=loop?(now-loop.t0)/(LOOP_SECONDS*1000):0;
+  gl.uniform1f(loc.uCycle,(clock/CYCLE+turn)%1);
+  gl.uniform1f(loc.uFade,loop?1:Math.min(1,clock/FADE,(CYCLE-clock)/FADE));
   gl.clear(gl.COLOR_BUFFER_BIT);
   gl.uniformMatrix4fv(loc.uProj,false,new Float32Array(
     mat4Perspective(38*Math.PI/180,canvas.width/canvas.height,0.05,80)));
