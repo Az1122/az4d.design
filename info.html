@@ -34,11 +34,42 @@
   #statement{margin:44px auto 0;max-width:600px;font-size:11.5px;line-height:1.7;
     color:var(--dim);text-align:justify;hyphens:auto;-webkit-hyphens:auto}
 
+  /* keeps the header readable while the works scroll under it */
+  body::before{content:"";position:fixed;top:0;left:0;right:0;height:84px;z-index:4;pointer-events:none;
+    background:linear-gradient(to bottom,#fff 68%,rgba(255,255,255,0))}
+
+  /* ---------- works: rows of equal height, nothing cropped ---------- */
+  #works{max-width:1080px;margin:0 auto;padding:30px 34px 110px;
+    display:flex;flex-wrap:wrap;gap:54px 30px}
+  #works::after{content:"";flex:1 1 260px}
+  #works figure{flex:var(--r) 1 calc(var(--r)*270px);min-width:0}
+  #works a{display:block;cursor:zoom-in}
+  #works img{display:block;width:100%;height:auto}
+  figcaption{margin-top:12px;font-size:10px;line-height:1.6;letter-spacing:.04em;color:var(--dim)}
+  figcaption b{display:block;font-weight:400;color:var(--ink)}
+  #view{border:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;background:#fff}
+  #view[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:20px;padding:56px 64px 28px}
+  #view::backdrop{background:#fff}
+  #view img{min-height:0;max-width:100%;flex:0 1 auto;object-fit:contain;cursor:pointer}
+  #view p{flex:none;text-align:center;font-size:10px;line-height:1.6;letter-spacing:.04em;color:var(--dim)}
+  #view p b{display:block;font-weight:400;color:var(--ink)}
+  #view button{position:absolute;border:0;background:none;color:var(--dim);cursor:pointer;
+    font:300 24px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;width:48px;height:48px}
+  #view button:hover{color:var(--ink)}
+  #view button:focus-visible{outline:1px solid var(--hair);outline-offset:-6px;color:var(--ink)}
+  html:has(#view[open]){overflow:hidden}
+  #close{top:12px;right:12px} #prev{left:8px;top:calc(50% - 24px)} #next{right:8px;top:calc(50% - 24px)}
+
   @media(max-width:640px){
     #brand{top:18px;left:16px;transform:none;padding-left:0;padding-right:0}
     #brand h1{text-indent:0}
     #nav{top:22px;right:16px;gap:16px}
     main{padding:110px 22px 50px}
+    #works{padding:10px 22px 70px;gap:40px}
+    #works figure{flex:1 1 100%}
+    #view[open]{padding:60px 16px 70px}
+    #prev{top:auto;bottom:10px} #next{top:auto;bottom:10px}
   }
 </style>
 </head>
@@ -74,6 +105,136 @@
     conceptual and visual clarity.</p>
 </main>
 
+<section id="works" aria-label="Works">
+  <figure style="--r:1.000">
+    <a href="images/01-splice-1-l.jpg"><img src="images/01-splice-1-s.jpg" width="816" height="816" loading="lazy" alt="Splice #1"></a>
+    <figcaption><b>Splice #1, 2019</b>Bronze Casting, 20 × 45 × 50 cm</figcaption>
+  </figure>
+  <figure style="--r:1.000">
+    <a href="images/02-arc-1-l.jpg"><img src="images/02-arc-1-s.jpg" width="816" height="816" loading="lazy" alt="Arc #1"></a>
+    <figcaption><b>Arc #1, 2019</b>Bronze Casting, 20 × 40 × 90 cm</figcaption>
+  </figure>
+  <figure style="--r:0.738">
+    <a href="images/03-micro-arc-l.jpg"><img src="images/03-micro-arc-s.jpg" width="664" height="900" loading="lazy" alt="Micro Arc"></a>
+    <figcaption><b>Micro Arc, 2019</b>Bronze Casting, 6 × 4 × 18 cm</figcaption>
+  </figure>
+  <figure style="--r:0.750">
+    <a href="images/04-sound-form-4-l.jpg"><img src="images/04-sound-form-4-s.jpg" width="675" height="900" loading="lazy" alt="Sound Form #4"></a>
+    <figcaption><b>Sound Form #4, 2019</b>Customized Machine Drawing, 50 × 65 cm</figcaption>
+  </figure>
+  <figure style="--r:0.750">
+    <a href="images/05-sound-form-3-l.jpg"><img src="images/05-sound-form-3-s.jpg" width="675" height="900" loading="lazy" alt="Sound Form #3"></a>
+    <figcaption><b>Sound Form #3, 2019</b>Customized Machine Drawing, 50 × 65 cm</figcaption>
+  </figure>
+  <figure style="--r:0.750">
+    <a href="images/06-sound-form-19-l.jpg"><img src="images/06-sound-form-19-s.jpg" width="675" height="900" loading="lazy" alt="Sound Form #19"></a>
+    <figcaption><b>Sound Form #19, 2019</b>Customized Machine Drawing, 50 × 65 cm</figcaption>
+  </figure>
+  <figure style="--r:0.750">
+    <a href="images/07-sound-form-22-l.jpg"><img src="images/07-sound-form-22-s.jpg" width="675" height="900" loading="lazy" alt="Sound Form #22"></a>
+    <figcaption><b>Sound Form #22, 2019</b>Customized Machine Drawing, 50 × 65 cm</figcaption>
+  </figure>
+  <figure style="--r:0.750">
+    <a href="images/08-sound-form-24-l.jpg"><img src="images/08-sound-form-24-s.jpg" width="675" height="900" loading="lazy" alt="Sound Form #24"></a>
+    <figcaption><b>Sound Form #24, 2019</b>Customized Machine Drawing, 50 × 65 cm</figcaption>
+  </figure>
+  <figure style="--r:0.750">
+    <a href="images/09-sound-form-07-l.jpg"><img src="images/09-sound-form-07-s.jpg" width="675" height="900" loading="lazy" alt="Sound Form #07"></a>
+    <figcaption><b>Sound Form #07, 2019</b>Customized Machine Drawing, 50 × 65 cm</figcaption>
+  </figure>
+  <figure style="--r:0.750">
+    <a href="images/10-sound-form-03-l.jpg"><img src="images/10-sound-form-03-s.jpg" width="675" height="900" loading="lazy" alt="Sound Form #03"></a>
+    <figcaption><b>Sound Form #03, 2019</b>Customized Machine Drawing, 50 × 65 cm</figcaption>
+  </figure>
+  <figure style="--r:0.750">
+    <a href="images/11-sound-forms-38-l.jpg"><img src="images/11-sound-forms-38-s.jpg" width="675" height="900" loading="lazy" alt="Sound Forms #38"></a>
+    <figcaption><b>Sound Forms #38, 2019</b>Customized Machine Drawing, 50 × 65 cm</figcaption>
+  </figure>
+  <figure style="--r:1.000">
+    <a href="images/12-flow-helix-l.jpg"><img src="images/12-flow-helix-s.jpg" width="648" height="648" loading="lazy" alt="Flow-Helix"></a>
+    <figcaption><b>Flow-Helix, 2019</b>Bronze Casting, 10 × 10 × 50 cm</figcaption>
+  </figure>
+  <figure style="--r:1.826">
+    <a href="images/13-sound-form-series-l.jpg"><img src="images/13-sound-form-series-s.jpg" width="900" height="493" loading="lazy" alt="Sound Form series"></a>
+    <figcaption><b>Sound Form series, 2019</b>Hi-def print on paper, 40 × 100 cm</figcaption>
+  </figure>
+  <figure style="--r:0.750">
+    <a href="images/14-tetrahelix-40-l.jpg"><img src="images/14-tetrahelix-40-s.jpg" width="605" height="807" loading="lazy" alt="Tetrahelix 40"></a>
+    <figcaption><b>Tetrahelix 40, 2019</b>Bronze Casting, 4 × 4 × 40 cm</figcaption>
+  </figure>
+  <figure style="--r:1.009">
+    <a href="images/15-in-progress-4-point-l.jpg"><img src="images/15-in-progress-4-point-s.jpg" width="900" height="892" loading="lazy" alt="(In Progress) 4 point"></a>
+    <figcaption><b>(In Progress) 4 point, 2019</b>Acrylic and oil on canvas, 180 × 180 cm</figcaption>
+  </figure>
+  <figure style="--r:0.977">
+    <a href="images/16-in-progress-3-phase-l.jpg"><img src="images/16-in-progress-3-phase-s.jpg" width="879" height="900" loading="lazy" alt="(In Progress) 3 phase"></a>
+    <figcaption><b>(In Progress) 3 phase, 2019</b>Acrylic and oil on canvas, 180 × 180 cm</figcaption>
+  </figure>
+  <figure style="--r:1.187">
+    <a href="images/17-arctic-fox-l.jpg"><img src="images/17-arctic-fox-s.jpg" width="846" height="713" loading="lazy" alt="Arctic Fox"></a>
+    <figcaption><b>Arctic Fox, 2019</b>Acrylic Pen and Paint on Canvas, 100 × 120 cm</figcaption>
+  </figure>
+  <figure style="--r:1.017">
+    <a href="images/18-horse-l.jpg"><img src="images/18-horse-s.jpg" width="900" height="885" loading="lazy" alt="Horse"></a>
+    <figcaption><b>Horse, 2019</b>Acrylic Pen and Paint on Canvas, 100 × 100 cm</figcaption>
+  </figure>
+  <figure style="--r:1.000">
+    <a href="images/19-blue-hz-l.jpg"><img src="images/19-blue-hz-s.jpg" width="600" height="600" loading="lazy" alt="Blue Hz"></a>
+    <figcaption><b>Blue Hz, 2019</b>Machine aided acrylic painting on canvas, 180 × 180 cm</figcaption>
+  </figure>
+  <figure style="--r:1.931">
+    <a href="images/20-interferometric-dance-l.jpg"><img src="images/20-interferometric-dance-s.jpg" width="900" height="466" loading="lazy" alt="Interferometric Dance"></a>
+    <figcaption><b>Interferometric Dance, 2018</b>Machine aided Acrylic Painting on canvas, 180 × 360 cm</figcaption>
+  </figure>
+  <figure style="--r:1.695">
+    <a href="images/21-tetra-filed-l.jpg"><img src="images/21-tetra-filed-s.jpg" width="900" height="531" loading="lazy" alt="Tetra Filed"></a>
+    <figcaption><b>Tetra Filed, 2018</b>Machine aided Acrylic Painting on canvas, 180 × 300 cm</figcaption>
+  </figure>
+  <figure style="--r:1.000">
+    <a href="images/22-float-l.jpg"><img src="images/22-float-s.jpg" width="600" height="600" loading="lazy" alt="Float"></a>
+    <figcaption><b>Float, 2018</b>Machine aided Acrylic Painting on canvas, 180 × 180 cm</figcaption>
+  </figure>
+  <figure style="--r:1.005">
+    <a href="images/23-warped-grid-1-l.jpg"><img src="images/23-warped-grid-1-s.jpg" width="603" height="600" loading="lazy" alt="Warped Grid #1"></a>
+    <figcaption><b>Warped Grid #1, 2018</b>Acrylic and Pen, 180 × 180 cm</figcaption>
+  </figure>
+  <figure style="--r:1.000">
+    <a href="images/24-boogie-woogie-wormhole-l.jpg"><img src="images/24-boogie-woogie-wormhole-s.jpg" width="600" height="600" loading="lazy" alt="Boogie Woogie Wormhole"></a>
+    <figcaption><b>Boogie Woogie Wormhole, 2018</b>Acrylic and Pen, 180 × 180 cm</figcaption>
+  </figure>
+  <figure style="--r:0.783">
+    <a href="images/25-draped-grid-2-profile-l.jpg"><img src="images/25-draped-grid-2-profile-s.jpg" width="705" height="900" loading="lazy" alt="Draped Grid #2 (Profile)"></a>
+    <figcaption><b>Draped Grid #2 (Profile), 2018</b>Oil, acrylic and pen on canvas, 160 × 180 cm</figcaption>
+  </figure>
+  <figure style="--r:0.832">
+    <a href="images/26-starscape-1-l.jpg"><img src="images/26-starscape-1-s.jpg" width="749" height="900" loading="lazy" alt="Starscape #1"></a>
+    <figcaption><b>Starscape #1, 2018</b>Oil on Canvas, 160 × 180 cm</figcaption>
+  </figure>
+  <figure style="--r:1.000">
+    <a href="images/27-draped-grid-1-l.jpg"><img src="images/27-draped-grid-1-s.jpg" width="600" height="600" loading="lazy" alt="Draped Grid #1"></a>
+    <figcaption><b>Draped Grid #1, 2017</b>Acrylic and Pen, 180 × 180 cm</figcaption>
+  </figure>
+  <figure style="--r:0.707">
+    <a href="images/28-tetrahelix-1-l.jpg"><img src="images/28-tetrahelix-1-s.jpg" width="636" height="900" loading="lazy" alt="Tetrahelix # 1"></a>
+    <figcaption><b>Tetrahelix # 1, 2017</b>Aluminum and Bronze, 600 × 22 × 22 cm</figcaption>
+  </figure>
+  <figure style="--r:1.654">
+    <a href="images/29-sunra-l.jpg"><img src="images/29-sunra-s.jpg" width="900" height="544" loading="lazy" alt="SunRa"></a>
+    <figcaption><b>SunRa, 2015</b>Oil and Acrylic on Canvas, 300 × 180 cm</figcaption>
+  </figure>
+  <figure style="--r:1.500">
+    <a href="images/30-north-wind-at-dawn-l.jpg"><img src="images/30-north-wind-at-dawn-s.jpg" width="900" height="600" loading="lazy" alt="North Wind at Dawn"></a>
+    <figcaption><b>North Wind at Dawn, 2013</b>Oil on Wood, 240 × 360 cm</figcaption>
+  </figure>
+</section>
+
+<dialog id="view" aria-label="Image viewer">
+  <img alt=""><p></p>
+  <button id="prev" aria-label="Previous">&#8249;</button>
+  <button id="next" aria-label="Next">&#8250;</button>
+  <button id="close" aria-label="Close">&#215;</button>
+</dialog>
+
 <script>
 /* Pick the width at which the last line comes out full, so the text is a solid block. */
 (function(){
@@ -94,6 +255,35 @@
     if(fill>.88) el.style.textAlignLast='justify';
   }
   fit(); addEventListener('resize',fit);
+})();
+</script>
+
+<script>
+/* Click a work to see it large; arrows, Esc or a click on the image to move and close. */
+(function(){
+  var v=document.getElementById('view'), img=v.querySelector('img'), cap=v.querySelector('p'),
+      figs=[].slice.call(document.querySelectorAll('#works figure')), at=0;
+  function show(i){
+    at=(i+figs.length)%figs.length;
+    var f=figs[at];
+    img.src=f.querySelector('a').href; img.alt=f.querySelector('img').alt;
+    cap.innerHTML=f.querySelector('figcaption').innerHTML;
+    if(!v.open) v.showModal();
+  }
+  figs.forEach(function(f,i){
+    f.querySelector('a').addEventListener('click',function(e){
+      if(e.metaKey||e.ctrlKey||e.shiftKey) return;
+      e.preventDefault(); show(i);
+    });
+  });
+  document.getElementById('prev').onclick=function(){show(at-1)};
+  document.getElementById('next').onclick=function(){show(at+1)};
+  document.getElementById('close').onclick=img.onclick=function(){v.close()};
+  v.addEventListener('close',function(){img.removeAttribute('src')});
+  v.addEventListener('keydown',function(e){
+    if(e.key==='ArrowLeft') show(at-1);
+    if(e.key==='ArrowRight') show(at+1);
+  });
 })();
 </script>
 
